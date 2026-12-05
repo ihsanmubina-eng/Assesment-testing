@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ImagePlus,
@@ -81,6 +81,22 @@ export function QuestionEditorClient({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const hasUnsavedChanges =
+    !saving &&
+    (questionText !== (initialValues?.questionText ?? '') ||
+      essayRubric !== (initialValues?.essayRubric ?? '') ||
+      imagePath !== (initialValues?.imagePath ?? null));
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   const selectedTopicName =
     topics.find((t) => t.id === topicId)?.name ?? 'Topik Matematika';

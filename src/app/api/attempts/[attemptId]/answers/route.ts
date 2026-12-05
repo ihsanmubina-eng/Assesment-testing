@@ -23,12 +23,21 @@ export async function POST(
 
   const attempt = await prisma.examAttempt.findUnique({
     where: { id },
-    select: { id: true, userId: true, status: true, endsAt: true },
+    select: {
+      id: true,
+      examId: true,
+      userId: true,
+      status: true,
+      endsAt: true,
+      exam: { select: { questions: { select: { id: true } } } },
+    },
   });
 
   if (!attempt || attempt.userId !== user.id) {
     return NextResponse.json({ error: 'Sesi tidak ditemukan' }, { status: 404 });
   }
+
+  const validQuestionIds = new Set(attempt.exam.questions.map((q) => q.id));
 
   if (attempt.status !== 'in_progress') {
     return NextResponse.json(
@@ -51,6 +60,7 @@ export async function POST(
   for (const item of items) {
     if (!item?.questionId) continue;
     const qId = Number(item.questionId);
+    if (!validQuestionIds.has(qId)) continue;
     const updateData: Record<string, unknown> = { answeredAt: now };
 
     if (item.selectedOptionLabel !== undefined) {

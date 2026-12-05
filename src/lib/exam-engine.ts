@@ -13,8 +13,9 @@ export interface QuestionOrderPayload {
   options: Record<string, string[]>;
 }
 
-// shortcut: in-memory per-instance 15s throttle for global sync; safe because grace period is 10s and critical routes pass examId
+// shortcut: in-memory per-instance throttle (15s global, 5s per examId) to prevent 60-user row-lock storms on exam start
 let lastGlobalLifecycleSyncAt = 0;
+const lastExamLifecycleSyncAt = new Map<number, number>();
 
 /**
  * Lazy Expiration Check (Pengganti Cron/Scheduler untuk Vercel Serverless)
@@ -22,11 +23,13 @@ let lastGlobalLifecycleSyncAt = 0;
  */
 export async function syncExamAndAttemptLifecycles(examId?: number) {
   const nowMs = Date.now();
-  if (!examId && nowMs - lastGlobalLifecycleSyncAt < 15_000) {
-    return;
-  }
   if (!examId) {
+    if (nowMs - lastGlobalLifecycleSyncAt < 15_000) return;
     lastGlobalLifecycleSyncAt = nowMs;
+  } else {
+    const prev = lastExamLifecycleSyncAt.get(examId) ?? 0;
+    if (nowMs - prev < 5_000) return;
+    lastExamLifecycleSyncAt.set(examId, nowMs);
   }
 
   const now = new Date(nowMs);

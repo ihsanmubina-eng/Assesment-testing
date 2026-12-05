@@ -111,6 +111,8 @@ export default async function ExamRoomPage(context: {
       attempt={{
         id: attempt.id,
         examTitle: attempt.exam.title,
+        studentIdentityNumber: sessionUser.identityNumber,
+        announcementText: attempt.exam.announcementText ?? null,
         status: attempt.status as 'in_progress' | 'locked',
         remainingSeconds,
         violationCount: attempt.violationCount,

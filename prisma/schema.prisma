@@ -1,20 +1,20 @@
-// AsesmenMTK — 16 Tabel ERD Master Blueprint
-// shortcut: Local prototype menggunakan SQLite (file:./dev.db) agar jalan instan tanpa server DB;
-// saat deploy ke Vercel + Supabase jalankan `npm run db:use-supabase` untuk beralih ke PostgreSQL.
+// Production Schema — Supabase PostgreSQL (Vercel Free Tier)
+// Jalankan `npm run db:use-supabase` sebelum deploy ke Vercel.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Department {
   id        Int             @id @default(autoincrement())
-  code      String          @unique
-  name      String
+  code      String          @unique @db.VarChar(20)
+  name      String          @db.VarChar(150)
   createdAt DateTime        @default(now()) @map("created_at")
   updatedAt DateTime        @updatedAt @map("updated_at")
   classes   AcademicClass[]
@@ -26,8 +26,8 @@ model Department {
 model AcademicClass {
   id           Int                 @id @default(autoincrement())
   departmentId Int                 @map("department_id")
-  name         String
-  cohortYear   Int                 @map("cohort_year")
+  name         String              @db.VarChar(100)
+  cohortYear   Int                 @map("cohort_year") @db.SmallInt
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
   department   Department          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
@@ -41,16 +41,16 @@ model AcademicClass {
 
 model User {
   id               Int               @id @default(autoincrement())
-  identityNumber   String            @unique @map("identity_number")
-  name             String
-  email            String            @unique
-  password         String
-  role             String            @default("student") // admin | teacher | student
+  identityNumber   String            @unique @map("identity_number") @db.VarChar(50)
+  name             String            @db.VarChar(150)
+  email            String            @unique @db.VarChar(150)
+  password         String            @db.VarChar(255)
+  role             String            @default("student") @db.VarChar(20)
   departmentId     Int?              @map("department_id")
   academicClassId  Int?              @map("academic_class_id")
   isActive         Boolean           @default(true) @map("is_active")
-  rememberToken    String?           @map("remember_token")
-  activeSessionId  String?           @map("active_session_id")
+  rememberToken    String?           @map("remember_token") @db.VarChar(100)
+  activeSessionId  String?           @map("active_session_id") @db.VarChar(100)
   createdAt        DateTime          @default(now()) @map("created_at")
   updatedAt        DateTime          @updatedAt @map("updated_at")
   department       Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
@@ -69,10 +69,10 @@ model User {
 
 model AssessmentPeriod {
   id        Int      @id @default(autoincrement())
-  name      String
-  year      Int      @unique
-  startDate DateTime @map("start_date")
-  endDate   DateTime @map("end_date")
+  name      String   @db.VarChar(150)
+  year      Int      @unique @db.SmallInt
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
   isActive  Boolean  @default(false) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -84,8 +84,8 @@ model AssessmentPeriod {
 
 model Topic {
   id                Int                 @id @default(autoincrement())
-  code              String              @unique
-  name              String
+  code              String              @unique @db.VarChar(30)
+  name              String              @db.VarChar(120)
   description       String?
   fallbackAdviceLow String?             @map("fallback_advice_low")
   fallbackAdviceMid String?             @map("fallback_advice_mid")
@@ -102,18 +102,19 @@ model Exam {
   id                    Int                 @id @default(autoincrement())
   periodId              Int                 @map("period_id")
   createdById           Int                 @map("created_by")
-  title                 String
+  title                 String              @db.VarChar(200)
   description           String?
-  durationMinutes       Int                 @map("duration_minutes")
+  durationMinutes       Int                 @map("duration_minutes") @db.SmallInt
   passingGrade          Float               @default(70.0) @map("passing_grade")
-  maxViolations         Int                 @default(3) @map("max_violations")
-  violationAction       String              @default("lock") @map("violation_action") // lock | force_submit
+  maxViolations         Int                 @default(3) @map("max_violations") @db.SmallInt
+  violationAction       String              @default("lock") @map("violation_action") @db.VarChar(20)
   randomizeQuestions    Boolean             @default(true) @map("randomize_questions")
   randomizeOptions      Boolean             @default(true) @map("randomize_options")
   showReviewAfterGraded Boolean             @default(false) @map("show_review_after_graded")
+  announcementText      String?             @map("announcement_text")
   startAt               DateTime            @map("start_at")
   endAt                 DateTime            @map("end_at")
-  status                String              @default("draft") // draft | published | ongoing | closed | archived
+  status                String              @default("draft") @db.VarChar(20)
   createdAt             DateTime            @default(now()) @map("created_at")
   updatedAt             DateTime            @updatedAt @map("updated_at")
   period                AssessmentPeriod    @relation(fields: [periodId], references: [id], onDelete: Restrict)
@@ -144,11 +145,11 @@ model Question {
   examId             Int              @map("exam_id")
   topicId            Int              @map("topic_id")
   orderNumber        Int              @map("order_number")
-  type               String           // pg | essay
+  type               String           @db.VarChar(10)
   questionText       String           @map("question_text")
-  imagePath          String?          @map("image_path")
+  imagePath          String?          @map("image_path") @db.VarChar(255)
   weight             Float            @default(1.0)
-  correctOptionLabel String?          @map("correct_option_label")
+  correctOptionLabel String?          @map("correct_option_label") @db.Char(1)
   essayRubric        String?          @map("essay_rubric")
   createdAt          DateTime         @default(now()) @map("created_at")
   updatedAt          DateTime         @updatedAt @map("updated_at")
@@ -166,9 +167,9 @@ model Question {
 model QuestionOption {
   id         Int      @id @default(autoincrement())
   questionId Int      @map("question_id")
-  label      String   // A | B | C | D | E
+  label      String   @db.Char(1)
   optionText String?  @map("option_text")
-  imagePath  String?  @map("image_path")
+  imagePath  String?  @map("image_path") @db.VarChar(255)
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
   question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
@@ -185,18 +186,18 @@ model ExamAttempt {
   startedAt             DateTime            @map("started_at")
   endsAt                DateTime            @map("ends_at")
   submittedAt           DateTime?           @map("submitted_at")
-  status                String              @default("in_progress") // in_progress | locked | waiting_grading | graded
+  status                String              @default("in_progress") @db.VarChar(20)
   totalEarnedScore      Float               @default(0) @map("total_earned_score")
   maxPossibleScore      Float               @default(0) @map("max_possible_score")
   finalPercentage       Float?              @map("final_percentage")
   isPassed              Boolean?            @map("is_passed")
-  violationCount        Int                 @default(0) @map("violation_count")
-  maxViolationsOverride Int?                @map("max_violations_override")
+  violationCount        Int                 @default(0) @map("violation_count") @db.SmallInt
+  maxViolationsOverride Int?                @map("max_violations_override") @db.SmallInt
   lastHeartbeatAt       DateTime?           @map("last_heartbeat_at")
   deviceInfo            Json?               @map("device_info")
-  deviceSessionToken    String?             @map("device_session_token")
+  deviceSessionToken    String?             @map("device_session_token") @db.VarChar(100)
   unlockedById          Int?                @map("unlocked_by")
-  unlockReason          String?             @map("unlock_reason")
+  unlockReason          String?             @map("unlock_reason") @db.VarChar(255)
   unlockedAt            DateTime?           @map("unlocked_at")
   createdAt             DateTime            @default(now()) @map("created_at")
   updatedAt             DateTime            @updatedAt @map("updated_at")
@@ -219,7 +220,7 @@ model StudentAnswer {
   id                  Int         @id @default(autoincrement())
   attemptId           Int         @map("attempt_id")
   questionId          Int         @map("question_id")
-  selectedOptionLabel String?     @map("selected_option_label")
+  selectedOptionLabel String?     @map("selected_option_label") @db.Char(1)
   essayAnswer         String?     @map("essay_answer")
   isFlagged           Boolean     @default(false) @map("is_flagged")
   isCorrect           Boolean?    @map("is_correct")
@@ -245,7 +246,7 @@ model AttemptTopicScore {
   earnedScore      Float       @map("earned_score")
   maxScore         Float       @map("max_score")
   percentage       Float
-  proficiencyLevel String      @map("proficiency_level") // kurang | cukup | baik
+  proficiencyLevel String      @map("proficiency_level") @db.VarChar(15)
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
   attempt          ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
@@ -260,8 +261,8 @@ model AttemptTopicScore {
 model ViolationLog {
   id            Int         @id @default(autoincrement())
   attemptId     Int         @map("attempt_id")
-  violationType String      @map("violation_type") // exit_fullscreen | tab_switch | window_blur | copy_paste | devtools | right_click
-  strikeNumber  Int         @map("strike_number")
+  violationType String      @map("violation_type") @db.VarChar(30)
+  strikeNumber  Int         @map("strike_number") @db.SmallInt
   metadata      Json?
   occurredAt    DateTime    @default(now()) @map("occurred_at")
   attempt       ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
@@ -273,8 +274,8 @@ model ViolationLog {
 model AiFeedback {
   id              Int         @id @default(autoincrement())
   attemptId       Int         @unique @map("attempt_id")
-  status          String      @default("pending") // pending | processing | completed | failed
-  provider        String      @default("rule_based_fallback") // gemini | groq | rule_based_fallback
+  status          String      @default("pending") @db.VarChar(20)
+  provider        String      @default("rule_based_fallback") @db.VarChar(30)
   weakTopics      Json?       @map("weak_topics")
   strengthTopics  Json?       @map("strength_topics")
   summaryText     String?     @map("summary_text")
@@ -293,12 +294,12 @@ model ExamImportBatch {
   id            Int      @id @default(autoincrement())
   examId        Int      @map("exam_id")
   uploadedById  Int      @map("uploaded_by")
-  excelFilename String   @map("excel_filename")
-  zipFilename   String?  @map("zip_filename")
+  excelFilename String   @map("excel_filename") @db.VarChar(255)
+  zipFilename   String?  @map("zip_filename") @db.VarChar(255)
   totalRows     Int      @default(0) @map("total_rows")
   successRows   Int      @default(0) @map("success_rows")
   failedRows    Int      @default(0) @map("failed_rows")
-  status        String   @default("completed") // pending | processing | completed | failed
+  status        String   @default("completed") @db.VarChar(20)
   errorLog      Json?    @map("error_log")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
@@ -311,11 +312,11 @@ model ExamImportBatch {
 model SystemAuditLog {
   id          Int      @id @default(autoincrement())
   userId      Int?     @map("user_id")
-  action      String
-  subjectType String   @map("subject_type")
+  action      String   @db.VarChar(100)
+  subjectType String   @map("subject_type") @db.VarChar(100)
   subjectId   Int      @map("subject_id")
   details     Json?
-  ipAddress   String?  @map("ip_address")
+  ipAddress   String?  @map("ip_address") @db.VarChar(45)
   createdAt   DateTime @default(now()) @map("created_at")
   user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 

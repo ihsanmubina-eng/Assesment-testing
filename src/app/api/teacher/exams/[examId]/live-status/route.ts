@@ -103,6 +103,7 @@ export async function GET(
       status: exam.status,
       maxViolations: exam.maxViolations,
       violationAction: exam.violationAction,
+      announcementText: exam.announcementText ?? null,
     },
     kpi,
     participants,

@@ -54,6 +54,10 @@ export async function PATCH(
   if (body.randomizeQuestions !== undefined) updateData.randomizeQuestions = Boolean(body.randomizeQuestions);
   if (body.randomizeOptions !== undefined) updateData.randomizeOptions = Boolean(body.randomizeOptions);
   if (body.showReviewAfterGraded !== undefined) updateData.showReviewAfterGraded = Boolean(body.showReviewAfterGraded);
+  if (body.announcementText !== undefined) {
+    const cleanMsg = body.announcementText ? String(body.announcementText).trim() : '';
+    updateData.announcementText = cleanMsg ? cleanMsg.slice(0, 500) : null;
+  }
   if (body.startAt !== undefined) updateData.startAt = new Date(body.startAt);
   if (body.endAt !== undefined) updateData.endAt = new Date(body.endAt);
   if (body.status !== undefined) updateData.status = String(body.status);

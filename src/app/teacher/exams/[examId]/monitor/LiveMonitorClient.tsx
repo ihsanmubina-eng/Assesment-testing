@@ -2,17 +2,21 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
   History,
   Laptop,
+  Megaphone,
+  Printer,
   RefreshCw,
   Send,
   Smartphone,
   Unlock,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { cn, formatCountdown, formatDateTimeId } from '@/lib/utils';
@@ -32,7 +36,31 @@ const VIOLATION_TYPE_LABELS: Record<string, string> = {
   copy_paste: 'Percobaan salin/tempel',
   devtools: 'Membuka DevTools',
   right_click: 'Klik kanan di area soal',
+  side_panel: 'Panel samping browser (DevTools / AI)',
+  print_screen: 'Percobaan tangkapan layar',
 };
+
+function playSubtleAlertBeep() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 660;
+    gain.gain.value = 0.06;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.14);
+  } catch {
+    // Ignore autoplay restriction
+  }
+}
 
 interface ParticipantRow {
   attemptId: number;
@@ -86,6 +114,14 @@ export function LiveMonitorClient({
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
 
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [secondsAgo, setSecondsAgo] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [broadcastInput, setBroadcastInput] = useState('');
+  const [activeAnnouncement, setActiveAnnouncement] = useState<string | null>(null);
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const prevLockedCountRef = useRef<number | null>(null);
+
   const fetchLive = useCallback(async () => {
     try {
       const res = await fetch(`/api/teacher/exams/${examId}/live-status`, {
@@ -94,12 +130,52 @@ export function LiveMonitorClient({
       if (!res.ok) return;
       const json = await res.json();
       setExamTitle(json.exam.title);
+      setActiveAnnouncement(json.exam.announcementText ?? null);
       setKpi(json.kpi);
       setParticipants(json.participants);
+      setSecondsAgo(0);
+
+      if (
+        soundEnabled &&
+        prevLockedCountRef.current !== null &&
+        json.kpi.locked > prevLockedCountRef.current
+      ) {
+        playSubtleAlertBeep();
+      }
+      prevLockedCountRef.current = json.kpi.locked;
     } finally {
       setLoading(false);
     }
-  }, [examId]);
+  }, [examId, soundEnabled]);
+
+  useEffect(() => {
+    const tick = setInterval(() => {
+      setSecondsAgo((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(tick);
+  }, []);
+
+  const filteredParticipants = useMemo(() => {
+    if (statusFilter === 'ALL') return participants;
+    return participants.filter((p) => p.status === statusFilter);
+  }, [participants, statusFilter]);
+
+  async function handleSaveBroadcast(nextText: string | null) {
+    setSendingBroadcast(true);
+    try {
+      const res = await fetch(`/api/teacher/exams/${examId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ announcementText: nextText }),
+      });
+      if (res.ok) {
+        setActiveAnnouncement(nextText?.trim() ? nextText.trim() : null);
+        if (!nextText) setBroadcastInput('');
+      }
+    } finally {
+      setSendingBroadcast(false);
+    }
+  }
 
   useEffect(() => {
     void fetchLive();
@@ -155,8 +231,18 @@ export function LiveMonitorClient({
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Official Print Header (Berita Acara Ujian) */}
+      <div className="hidden print:block border-b-2 border-slate-900 pb-4">
+        <div className="font-headline text-[20px] font-semibold text-slate-900">
+          Berita Acara Pengawasan Ujian — AsesmenMTK
+        </div>
+        <div className="mt-1 text-[13px] text-slate-700">
+          Paket Ujian: {examTitle || '—'} · Total Peserta: {participants.length} · Total Pelanggaran: {kpi.totalViolations}
+        </div>
+      </div>
+
       {/* Top Back Navigation, Exam Switcher & Auto-Poll Status */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-light-outline bg-light-surface-card p-4">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-md border border-light-outline bg-light-surface-card p-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/teacher/exams"
@@ -188,11 +274,29 @@ export function LiveMonitorClient({
           </select>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-muted">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-muted tabular-nums">
             <span className="h-2 w-2 rounded-full bg-emerald" />
-            Pembaruan otomatis tiap 10 detik
+            Diperbarui {secondsAgo} dtk lalu
           </span>
+          <button
+            type="button"
+            onClick={() => setSoundEnabled((v) => !v)}
+            title="Bunyikan notifikasi halus jika ada peserta terkunci"
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded border px-2.5 text-[12px] font-medium transition-colors duration-state-change',
+              soundEnabled
+                ? 'border-royal-blue bg-soft-blue text-on-soft-blue'
+                : 'border-light-outline bg-light-surface text-slate-muted hover:text-light-on-surface'
+            )}
+          >
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" strokeWidth={1.5} />
+            )}
+            <span>{soundEnabled ? 'Suara Aktif' : 'Senyap'}</span>
+          </button>
           <button
             type="button"
             onClick={() => void fetchLive()}
@@ -201,7 +305,55 @@ export function LiveMonitorClient({
             <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Segarkan</span>
           </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex h-9 items-center gap-1.5 rounded bg-royal-blue px-3 text-[12px] font-medium text-white hover:bg-royal-blue-hover"
+          >
+            <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Berita Acara</span>
+          </button>
         </div>
+      </div>
+
+      {/* Live 1-Way Broadcast Announcement Bar */}
+      <div className="no-print rounded-md border border-light-outline bg-light-surface-card p-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-light-on-surface">
+            <Megaphone className="h-4 w-4 text-royal-blue" strokeWidth={1.5} />
+            <span>Siaran ke Ruang Ujian:</span>
+          </span>
+          <input
+            type="text"
+            value={broadcastInput}
+            onChange={(e) => setBroadcastInput(e.target.value)}
+            placeholder="Kirim ralat soal atau pengumuman singkat ke seluruh peserta aktif..."
+            className="h-9 min-w-[240px] flex-1 rounded border border-light-outline-strong bg-white px-3 text-[13px] focus:border-royal-blue focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={sendingBroadcast || !broadcastInput.trim()}
+            onClick={() => void handleSaveBroadcast(broadcastInput)}
+            className="inline-flex h-9 items-center gap-1.5 rounded bg-royal-blue px-3.5 text-[12px] font-medium text-white hover:bg-royal-blue-hover disabled:opacity-50"
+          >
+            <span>{sendingBroadcast ? 'Mengirim...' : 'Kirim Siaran'}</span>
+          </button>
+          {activeAnnouncement && (
+            <button
+              type="button"
+              disabled={sendingBroadcast}
+              onClick={() => void handleSaveBroadcast(null)}
+              className="inline-flex h-9 items-center rounded border border-light-outline bg-light-surface px-3 text-[12px] font-medium text-rose hover:bg-soft-rose"
+            >
+              Hapus Siaran
+            </button>
+          )}
+        </div>
+        {activeAnnouncement && (
+          <div className="mt-2.5 rounded border border-royal-blue/20 bg-soft-blue/60 px-3 py-2 text-[12px] text-on-soft-blue">
+            <span className="font-medium">Siaran aktif saat ini:</span> {activeAnnouncement}
+          </div>
+        )}
       </div>
 
       {/* 4 Live KPI Cards */}
@@ -261,13 +413,39 @@ export function LiveMonitorClient({
 
       {/* Live Participant Table */}
       <section className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
-        <div className="flex items-center justify-between border-b border-light-outline px-6 py-4">
-          <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
-            Peserta Sesi · {examTitle || 'Memuat...'}
-          </h2>
-          <span className="font-mono text-[12px] text-slate-muted tabular-nums">
-            {participants.length} peserta
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
+              Peserta Sesi · {examTitle || 'Memuat...'}
+            </h2>
+            <span className="font-mono text-[12px] text-slate-muted tabular-nums">
+              {filteredParticipants.length} peserta
+            </span>
+          </div>
+
+          <div className="no-print flex flex-wrap items-center gap-1 rounded border border-light-outline bg-light-surface p-1 text-[12px] font-medium">
+            {[
+              { id: 'ALL', label: `Semua (${participants.length})` },
+              { id: 'locked', label: `Terkunci (${kpi.locked})` },
+              { id: 'in_progress', label: `Mengerjakan (${kpi.inProgress})` },
+              { id: 'waiting_grading', label: 'Menunggu Koreksi' },
+              { id: 'graded', label: 'Selesai' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={cn(
+                  'rounded px-2.5 py-1 tabular-nums transition-colors duration-state-change',
+                  statusFilter === tab.id
+                    ? 'bg-white text-royal-blue shadow-sm'
+                    : 'text-slate-muted hover:text-light-on-surface'
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -291,14 +469,14 @@ export function LiveMonitorClient({
                     Memuat status sesi langsung...
                   </td>
                 </tr>
-              ) : participants.length === 0 ? (
+              ) : filteredParticipants.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-6 py-10 text-center text-slate-muted">
-                    Belum ada peserta yang memulai sesi ujian ini.
+                    Tidak ada peserta pada filter status ini.
                   </td>
                 </tr>
               ) : (
-                participants.map((p) => {
+                filteredParticipants.map((p) => {
                   const pct =
                     p.totalQuestions > 0
                       ? Math.round((p.answeredCount / p.totalQuestions) * 100)
@@ -477,6 +655,20 @@ export function LiveMonitorClient({
           </table>
         </div>
       </section>
+
+      {/* Printable Berita Acara Signature Block */}
+      <div className="hidden print:grid grid-cols-2 gap-8 pt-10 text-[12px] text-slate-700">
+        <div>
+          <p>Mengetahui,</p>
+          <p className="font-medium">Koordinator Asesmen</p>
+          <div className="mt-16 border-b border-slate-400 w-48" />
+        </div>
+        <div className="text-right">
+          <p>Pengawas Ruang Ujian,</p>
+          <p className="font-medium">Dosen Pengampu</p>
+          <div className="ml-auto mt-16 border-b border-slate-400 w-48" />
+        </div>
+      </div>
 
       {/* Modal Detail Log Pelanggaran */}
       {selectedLogRow && (

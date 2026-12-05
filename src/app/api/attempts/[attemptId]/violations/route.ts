@@ -10,6 +10,8 @@ const VALID_TYPES = new Set([
   'copy_paste',
   'devtools',
   'right_click',
+  'side_panel',
+  'print_screen',
 ]);
 
 export async function POST(

@@ -12,6 +12,8 @@ import {
   Flag,
   LayoutGrid,
   Lock,
+  Megaphone,
+  NotebookPen,
   Send,
   ShieldAlert,
   X,
@@ -43,6 +45,8 @@ interface ExamRoomProps {
   attempt: {
     id: number;
     examTitle: string;
+    studentIdentityNumber: string;
+    announcementText: string | null;
     status: 'in_progress' | 'locked';
     remainingSeconds: number;
     violationCount: number;
@@ -53,6 +57,24 @@ interface ExamRoomProps {
   initialAnswers: Record<number, AnswerState>;
 }
 
+const MATH_SYMBOLS = [
+  '∫',
+  '∑',
+  '√',
+  'π',
+  '≤',
+  '≥',
+  '≠',
+  '±',
+  '∞',
+  '²',
+  '³',
+  'θ',
+  '→',
+  '×',
+  '÷',
+];
+
 const VIOLATION_LABELS: Record<string, string> = {
   exit_fullscreen: 'Keluar dari mode layar penuh (Fullscreen)',
   tab_switch: 'Berpindah tab browser atau meminimalkan aplikasi',
@@ -60,6 +82,8 @@ const VIOLATION_LABELS: Record<string, string> = {
   copy_paste: 'Percobaan menyalin atau menempel teks terdeteksi',
   devtools: 'Percobaan membuka alat inspeksi browser terdeteksi',
   right_click: 'Klik kanan pada area ujian terproteksi',
+  side_panel: 'Panel samping browser (DevTools / Asisten AI) terdeteksi terbuka',
+  print_screen: 'Percobaan tangkapan layar (PrintScreen) terdeteksi',
 };
 
 export function ExamRoomClient({
@@ -93,11 +117,39 @@ export function ExamRoomClient({
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [gridFilter, setGridFilter] = useState<'all' | 'unanswered' | 'flagged'>('all');
+  const [announcement, setAnnouncement] = useState<string | null>(
+    attempt.announcementText
+  );
+  const [toast, setToast] = useState<string | null>(null);
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
+  const [scratchpadText, setScratchpadText] = useState('');
 
+  const scratchpadKey = `asesmen_scratchpad_${attempt.id}`;
   const lastViolationAtRef = useRef<number>(0);
   const violationInFlightRef = useRef(false);
   const essayDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const essayTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isSubmittingRef = useRef(false);
+  const warnedFiveMinRef = useRef(attempt.remainingSeconds <= 300);
+  const prevStatusRef = useRef(attempt.status);
+  const prevAnnouncementRef = useRef(attempt.announcementText);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    setTimeout(() => {
+      setToast((cur) => (cur === message ? null : cur));
+    }, 4000);
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(scratchpadKey);
+      if (saved) setScratchpadText(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, [scratchpadKey]);
 
   const currentQuestion = questions[currentIndex];
 
@@ -255,6 +307,10 @@ export function ExamRoomClient({
     if (sessionStatus === 'session_replaced') return;
     const timer = setInterval(() => {
       setRemainingSeconds((prev) => {
+        if (prev <= 301 && prev > 1 && !warnedFiveMinRef.current) {
+          warnedFiveMinRef.current = true;
+          showToast('Sisa waktu tinggal 5 menit. Periksa kembali jawaban Anda.');
+        }
         if (prev <= 1) {
           clearInterval(timer);
           void handleFinalSubmit();
@@ -264,7 +320,7 @@ export function ExamRoomClient({
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [handleFinalSubmit, sessionStatus]);
+  }, [handleFinalSubmit, sessionStatus, showToast]);
 
   // Server-Authoritative Heartbeat (every 30s when in_progress, every 5s when locked so Teacher Unlock reflects fast!)
   useEffect(() => {
@@ -307,7 +363,20 @@ export function ExamRoomClient({
         if (data.status === 'locked') {
           setSessionStatus('locked');
         } else if (data.status === 'in_progress') {
+          if (prevStatusRef.current === 'locked') {
+            showToast('Sesi Anda telah dibuka kunci oleh pengawas.');
+          }
           setSessionStatus('in_progress');
+        }
+        prevStatusRef.current = data.status;
+
+        const nextAnnouncement = data.announcementText ?? null;
+        if (nextAnnouncement !== prevAnnouncementRef.current) {
+          prevAnnouncementRef.current = nextAnnouncement;
+          setAnnouncement(nextAnnouncement);
+          if (nextAnnouncement) {
+            showToast('Pengumuman baru dari pengawas ujian.');
+          }
         }
       } catch {
         // Offline resilience: do not trigger strike
@@ -322,6 +391,7 @@ export function ExamRoomClient({
   useEffect(() => {
     const onOnline = () => {
       setIsOnline(true);
+      showToast('Koneksi pulih. Menyinkronkan jawaban lokal ke server...');
       void flushOfflineQueue();
     };
     const onOffline = () => {
@@ -453,12 +523,32 @@ export function ExamRoomClient({
         return;
       }
 
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        void triggerViolation('print_screen', { key: 'PrintScreen' });
+        return;
+      }
+
       if (ctrlOrMeta && ['c', 'v', 'x', 'u', 'p', 's'].includes(key)) {
         e.preventDefault();
         if (['c', 'v', 'x'].includes(key)) {
           void triggerViolation('copy_paste', { key });
         }
       }
+    };
+
+    // Deteksi panel samping (Chrome Ask Gemini / Edge Copilot / Docked DevTools) saat jendela menyusut signifikan di desktop
+    const onResize = () => {
+      if (!isDesktop || isSubmittingRef.current) return;
+      const widthDiff = window.outerWidth - window.innerWidth;
+      const heightDiff = window.outerHeight - window.innerHeight;
+      if (document.fullscreenElement && (widthDiff > 220 || heightDiff > 220)) {
+        void triggerViolation('side_panel', { widthDiff, heightDiff });
+      }
+    };
+
+    const onDragStart = (e: DragEvent) => {
+      e.preventDefault();
     };
 
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -468,7 +558,9 @@ export function ExamRoomClient({
     document.addEventListener('copy', onCopyCutPaste);
     document.addEventListener('cut', onCopyCutPaste);
     document.addEventListener('paste', onCopyCutPaste);
+    document.addEventListener('dragstart', onDragStart);
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -478,7 +570,9 @@ export function ExamRoomClient({
       document.removeEventListener('copy', onCopyCutPaste);
       document.removeEventListener('cut', onCopyCutPaste);
       document.removeEventListener('paste', onCopyCutPaste);
+      document.removeEventListener('dragstart', onDragStart);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
     };
   }, [sessionStatus, triggerViolation]);
 
@@ -546,6 +640,78 @@ export function ExamRoomClient({
     setDrawerOpen(false);
   }
 
+  function insertMathSymbol(symbol: string) {
+    if (!currentQuestion || currentQuestion.type !== 'essay') return;
+    const el = essayTextareaRef.current;
+    const currentText = answers[currentQuestion.id]?.essayAnswer ?? '';
+    if (el) {
+      const start = el.selectionStart ?? currentText.length;
+      const end = el.selectionEnd ?? currentText.length;
+      const next =
+        currentText.slice(0, start) + symbol + currentText.slice(end);
+      updateEssayText(currentQuestion.id, next);
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(start + symbol.length, start + symbol.length);
+      });
+    } else {
+      updateEssayText(currentQuestion.id, currentText + symbol);
+    }
+  }
+
+  function updateScratchpad(val: string) {
+    setScratchpadText(val);
+    try {
+      localStorage.setItem(scratchpadKey, val);
+    } catch {
+      // ignore quota errors
+    }
+  }
+
+  // Shortcut keyboard tenang (hanya aktif jika fokus tidak sedang mengetik di textarea/input & tidak ada modal terbuka)
+  useEffect(() => {
+    if (
+      sessionStatus !== 'in_progress' ||
+      warningModal?.open ||
+      needsFullscreenPrompt ||
+      submitModalOpen
+    ) {
+      return;
+    }
+
+    const onShortcut = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (e.key === 'ArrowRight' && currentIndex < questions.length - 1) {
+        e.preventDefault();
+        goToQuestion(currentIndex + 1);
+        return;
+      }
+      if (e.key === 'ArrowLeft' && currentIndex > 0) {
+        e.preventDefault();
+        goToQuestion(currentIndex - 1);
+        return;
+      }
+      if (e.key.toLowerCase() === 'f' && currentQuestion) {
+        e.preventDefault();
+        toggleFlag(currentQuestion.id);
+        return;
+      }
+      if (currentQuestion?.type === 'pg') {
+        const upper = e.key.toUpperCase();
+        if (currentQuestion.options.some((o) => o.label === upper)) {
+          e.preventDefault();
+          selectPgOption(currentQuestion.id, upper);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  });
+
   const currentAnswer = currentQuestion
     ? answers[currentQuestion.id] ?? {
         selectedOptionLabel: null,
@@ -554,83 +720,151 @@ export function ExamRoomClient({
       }
     : null;
 
-  const renderNumberGrid = () => (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <span className="font-headline text-[14px] font-semibold text-light-on-surface">
-          Daftar Nomor Soal
-        </span>
-        <span className="font-mono text-[12px] text-slate-muted tabular-nums">
-          {stats.answered}/{questions.length} terjawab
-        </span>
-      </div>
+  const renderNumberGrid = () => {
+    const filteredList = questions
+      .map((q, idx) => ({ q, idx }))
+      .filter(({ q }) => {
+        const st = answers[q.id];
+        if (gridFilter === 'unanswered') return !isQuestionAnswered(q, st);
+        if (gridFilter === 'flagged') return Boolean(st?.isFlagged);
+        return true;
+      });
 
-      <div className="grid grid-cols-5 gap-2">
-        {questions.map((q, idx) => {
-          const st = answers[q.id];
-          const active = idx === currentIndex;
-          const flagged = Boolean(st?.isFlagged);
-          const answered = isQuestionAnswered(q, st);
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <span className="font-headline text-[14px] font-semibold text-light-on-surface">
+            Daftar Nomor Soal
+          </span>
+          <span className="font-mono text-[12px] text-slate-muted tabular-nums">
+            {stats.answered}/{questions.length} terjawab
+          </span>
+        </div>
 
-          let styleClass =
-            'border-light-outline bg-white text-light-on-surface hover:bg-light-surface-variant';
-          if (active) {
-            styleClass = 'border-royal-blue bg-royal-blue text-white';
-          } else if (flagged) {
-            styleClass = 'border-amber/40 bg-soft-amber text-on-soft-amber';
-          } else if (answered) {
-            styleClass = 'border-emerald/30 bg-soft-emerald text-on-soft-emerald';
-          }
-
-          return (
+        {/* Filter cepat nomor soal */}
+        <div className="grid grid-cols-3 gap-1 rounded border border-light-outline bg-light-surface p-1 text-[11px] font-medium">
+          {[
+            { id: 'all' as const, label: `Semua (${questions.length})` },
+            { id: 'unanswered' as const, label: `Kosong (${stats.unanswered})` },
+            { id: 'flagged' as const, label: `Ragu (${stats.flagged})` },
+          ].map((tab) => (
             <button
-              key={q.id}
+              key={tab.id}
               type="button"
-              onClick={() => goToQuestion(idx)}
+              onClick={() => setGridFilter(tab.id)}
               className={cn(
-                'flex h-11 items-center justify-center rounded border font-mono text-[13px] font-medium tabular-nums transition-colors duration-state-change',
-                styleClass
+                'rounded px-2 py-1 tabular-nums transition-colors duration-state-change',
+                gridFilter === tab.id
+                  ? 'bg-white text-royal-blue shadow-sm'
+                  : 'text-slate-muted hover:text-light-on-surface'
               )}
             >
-              {idx + 1}
+              {tab.label}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
 
-      {/* Legend sesuai PRD Bagian 1.4 Modul C */}
-      <div className="grid grid-cols-2 gap-2 border-t border-light-outline pt-3 text-[12px] text-slate-muted">
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm bg-royal-blue" />
-          <span>Aktif</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm border border-emerald/40 bg-soft-emerald" />
-          <span>Terjawab</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm border border-amber/40 bg-soft-amber" />
-          <span>Ragu-ragu</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm border border-light-outline-strong bg-white" />
-          <span>Kosong</span>
-        </div>
-      </div>
+        {filteredList.length === 0 ? (
+          <div className="rounded border border-light-outline bg-light-surface py-5 text-center text-[12px] text-slate-muted">
+            {gridFilter === 'unanswered'
+              ? 'Semua soal sudah terjawab.'
+              : 'Tidak ada soal ditandai ragu-ragu.'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-5 gap-2">
+            {filteredList.map(({ q, idx }) => {
+              const st = answers[q.id];
+              const active = idx === currentIndex;
+              const flagged = Boolean(st?.isFlagged);
+              const answered = isQuestionAnswered(q, st);
 
-      <button
-        type="button"
-        onClick={() => {
-          setDrawerOpen(false);
-          setSubmitModalOpen(true);
-        }}
-        className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded bg-light-on-surface px-4 py-2.5 text-[13px] font-medium text-white hover:bg-slate-800 transition-colors duration-state-change"
-      >
-        <Send className="h-4 w-4" strokeWidth={1.5} />
-        <span>Selesai &amp; Kumpulkan</span>
-      </button>
-    </div>
-  );
+              let styleClass =
+                'border-light-outline bg-white text-light-on-surface hover:bg-light-surface-variant';
+              if (active) {
+                styleClass = 'border-royal-blue bg-royal-blue text-white';
+              } else if (flagged) {
+                styleClass = 'border-amber/40 bg-soft-amber text-on-soft-amber';
+              } else if (answered) {
+                styleClass = 'border-emerald/30 bg-soft-emerald text-on-soft-emerald';
+              }
+
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => goToQuestion(idx)}
+                  className={cn(
+                    'flex h-11 items-center justify-center rounded border font-mono text-[13px] font-medium tabular-nums transition-colors duration-state-change',
+                    styleClass
+                  )}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Legend */}
+        <div className="grid grid-cols-2 gap-2 border-t border-light-outline pt-3 text-[12px] text-slate-muted">
+          <div className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-sm bg-royal-blue" />
+            <span>Aktif</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-sm border border-emerald/40 bg-soft-emerald" />
+            <span>Terjawab</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-sm border border-amber/40 bg-soft-amber" />
+            <span>Ragu-ragu</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-sm border border-light-outline-strong bg-white" />
+            <span>Kosong</span>
+          </div>
+        </div>
+
+        {/* Kertas Coretan Lipat (Lokal, tidak dikirim ke server) */}
+        <div className="border-t border-light-outline pt-3">
+          <button
+            type="button"
+            onClick={() => setScratchpadOpen((v) => !v)}
+            className="flex w-full items-center justify-between text-[12px] font-medium text-light-on-surface-variant hover:text-light-on-surface"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <NotebookPen className="h-3.5 w-3.5 text-slate-muted" strokeWidth={1.5} />
+              <span>Kertas Coretan (Lokal)</span>
+            </span>
+            <span className="font-mono text-[11px] text-slate-muted">
+              {scratchpadOpen ? 'Tutup' : 'Buka'}
+            </span>
+          </button>
+          {scratchpadOpen && (
+            <textarea
+              rows={4}
+              value={scratchpadText}
+              onChange={(e) => updateScratchpad(e.target.value)}
+              placeholder="Catatan hitungan sementara (hanya tersimpan di browser Anda, tidak dinilai)..."
+              className="mt-2 w-full rounded border border-light-outline bg-light-surface p-2.5 font-mono text-[12px] leading-relaxed text-light-on-surface placeholder:text-slate-muted focus:border-royal-blue focus:outline-none"
+            />
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setDrawerOpen(false);
+            setSubmitModalOpen(true);
+          }}
+          className="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded bg-light-on-surface px-4 text-[13px] font-medium text-white hover:bg-slate-800 transition-colors duration-state-change"
+        >
+          <Send className="h-4 w-4" strokeWidth={1.5} />
+          <span>Selesai &amp; Kumpulkan</span>
+        </button>
+      </div>
+    );
+  };
 
   if (sessionStatus === 'session_replaced') {
     return (
@@ -658,10 +892,20 @@ export function ExamRoomClient({
     );
   }
 
+  const progressPct =
+    questions.length > 0
+      ? Math.round((stats.answered / questions.length) * 100)
+      : 0;
+
   return (
     <div className="min-h-screen bg-light-surface flex flex-col">
+      {/* Print Block Message (only visible if user forces Print during active CBT) */}
+      <div className="hidden print:block p-10 text-center text-[15px] font-medium text-slate-800">
+        Pencetakan soal ujian tidak diizinkan selama sesi CBT berlangsung.
+      </div>
+
       {/* Top CBT Header */}
-      <header className="sticky top-0 z-30 border-b border-light-outline bg-light-surface-card">
+      <header className="cbt-no-print sticky top-0 z-30 border-b border-light-outline bg-light-surface-card">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="min-w-0">
             <div className="truncate font-headline text-[15px] sm:text-[16px] font-semibold text-light-on-surface">
@@ -720,6 +964,25 @@ export function ExamRoomClient({
           </div>
         </div>
 
+        {/* Thin Progress Bar */}
+        <div className="h-[3px] w-full bg-light-surface-variant">
+          <div
+            className="h-full bg-royal-blue transition-[width] duration-200 ease-out"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        {/* Live Proctor Broadcast Banner */}
+        {announcement && (
+          <div className="border-t border-royal-blue/20 bg-soft-blue px-4 py-2 text-[12px] text-on-soft-blue">
+            <div className="mx-auto flex max-w-6xl items-center gap-2">
+              <Megaphone className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="font-medium">Pengumuman Pengawas:</span>
+              <span>{announcement}</span>
+            </div>
+          </div>
+        )}
+
         {/* Offline Resilience Banner */}
         {(!isOnline || saveStatus === 'offline') && (
           <div className="border-t border-amber/30 bg-soft-amber px-4 py-2 text-center text-[12px] font-medium text-on-soft-amber">
@@ -730,11 +993,25 @@ export function ExamRoomClient({
       </header>
 
       {/* Workspace Content */}
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      <main className="cbt-no-print mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
         {/* Question Area */}
         <section className="lg:col-span-8 flex flex-col gap-4">
           {currentQuestion && currentAnswer && (
-            <div className="rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6 flex flex-col gap-5">
+            <div className="relative overflow-hidden rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6 flex flex-col gap-5">
+              {/* Subtle Diagonal NIM Watermark (anti-leak deterrent) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute inset-0 flex flex-wrap items-center justify-around gap-16 opacity-[0.035] -rotate-12 overflow-hidden"
+              >
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className="font-mono text-[16px] font-semibold tracking-widest text-slate-900"
+                  >
+                    NIM {attempt.studentIdentityNumber}
+                  </span>
+                ))}
+              </div>
               {/* Question Meta Row */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline pb-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -815,14 +1092,39 @@ export function ExamRoomClient({
                   })}
                 </div>
               ) : (
-                <div className="flex flex-col gap-2 pt-1">
-                  <label
-                    htmlFor={`essay-${currentQuestion.id}`}
-                    className="text-[13px] font-medium text-light-on-surface-variant"
-                  >
-                    Uraian Jawaban Essay (Tuliskan langkah penyelesaian secara lengkap)
-                  </label>
+                <div className="relative flex flex-col gap-2 pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor={`essay-${currentQuestion.id}`}
+                      className="text-[13px] font-medium text-light-on-surface-variant"
+                    >
+                      Uraian Jawaban Essay (Tuliskan langkah penyelesaian secara lengkap)
+                    </label>
+                    <span className="font-mono text-[11px] text-slate-muted tabular-nums">
+                      {currentAnswer.essayAnswer.length} karakter
+                    </span>
+                  </div>
+
+                  {/* Quick Math Symbol Toolbar */}
+                  <div className="flex flex-wrap items-center gap-1 rounded border border-light-outline bg-light-surface p-1.5">
+                    <span className="px-1.5 text-[11px] font-medium text-slate-muted">
+                      Simbol:
+                    </span>
+                    {MATH_SYMBOLS.map((sym) => (
+                      <button
+                        key={sym}
+                        type="button"
+                        onClick={() => insertMathSymbol(sym)}
+                        title={`Sisipkan ${sym}`}
+                        className="flex h-7 min-w-[28px] items-center justify-center rounded border border-light-outline bg-white px-1.5 font-mono text-[13px] text-light-on-surface hover:border-royal-blue hover:text-royal-blue transition-colors duration-state-change"
+                      >
+                        {sym}
+                      </button>
+                    ))}
+                  </div>
+
                   <textarea
+                    ref={essayTextareaRef}
                     id={`essay-${currentQuestion.id}`}
                     rows={7}
                     value={currentAnswer.essayAnswer}
@@ -835,17 +1137,43 @@ export function ExamRoomClient({
                 </div>
               )}
 
-              {/* Prev / Next Controls */}
-              <div className="mt-2 flex items-center justify-between gap-3 border-t border-light-outline pt-4">
+              {/* Prev / Next Controls + Subtle Keyboard Shortcut Keycaps */}
+              <div className="relative mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-light-outline pt-4">
                 <button
                   type="button"
                   disabled={currentIndex === 0}
                   onClick={() => goToQuestion(currentIndex - 1)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-4 py-2 text-[14px] font-medium text-light-on-surface hover:bg-light-surface-variant disabled:opacity-40 transition-colors duration-state-change"
+                  className="inline-flex h-11 items-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-4 text-[14px] font-medium text-light-on-surface hover:bg-light-surface-variant disabled:opacity-40 transition-colors duration-state-change"
                 >
                   <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
                   <span>Sebelumnya</span>
                 </button>
+
+                <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-muted">
+                  {currentQuestion.type === 'pg' && (
+                    <span className="inline-flex items-center gap-1">
+                      <kbd className="rounded border border-light-outline bg-light-surface px-1.5 py-0.5 font-mono text-[10px]">
+                        A–E
+                      </kbd>
+                      pilih
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-light-outline bg-light-surface px-1.5 py-0.5 font-mono text-[10px]">
+                      ←
+                    </kbd>
+                    <kbd className="rounded border border-light-outline bg-light-surface px-1.5 py-0.5 font-mono text-[10px]">
+                      →
+                    </kbd>
+                    pindah
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-light-outline bg-light-surface px-1.5 py-0.5 font-mono text-[10px]">
+                      F
+                    </kbd>
+                    ragu
+                  </span>
+                </div>
 
                 {currentIndex < questions.length - 1 ? (
                   <button
@@ -1110,6 +1438,15 @@ export function ExamRoomClient({
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Subtle Toast Notification */}
+      {toast && (
+        <div
+          role="status"
+          className="cbt-no-print fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-md border border-light-outline bg-light-on-surface px-4 py-2.5 text-[13px] font-medium text-white shadow-md"
+        >
+          {toast}
         </div>
       )}
     </div>

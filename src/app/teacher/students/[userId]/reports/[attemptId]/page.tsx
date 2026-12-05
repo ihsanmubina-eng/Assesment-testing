@@ -16,7 +16,7 @@ export default async function TeacherStudentReportPage(context: {
   const { from } = await context.searchParams;
 
   const [data, shellCounts] = await Promise.all([
-    loadReportData(Number(attemptId)),
+    loadReportData(Number(attemptId), true),
     getStaffShellCounts(),
   ]);
 

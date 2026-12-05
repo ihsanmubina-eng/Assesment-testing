@@ -2,12 +2,20 @@ import { prisma } from '@/lib/prisma';
 import { generateOrGetAiFeedback } from '@/lib/ai-feedback';
 import { round2 } from '@/lib/formulas';
 
-export async function loadReportData(attemptId: number) {
+export async function loadReportData(attemptId: number, includeReview = false) {
   const attempt = await prisma.examAttempt.findUnique({
     where: { id: attemptId },
     include: {
       user: { include: { department: true, academicClass: true } },
-      exam: { include: { period: true, questions: true } },
+      exam: {
+        include: {
+          period: true,
+          questions: {
+            include: { topic: true },
+            orderBy: { orderNumber: 'asc' },
+          },
+        },
+      },
       answers: { include: { question: true } },
       topicScores: { include: { topic: true }, orderBy: { topicId: 'asc' } },
       aiFeedback: true,
@@ -114,6 +122,41 @@ export async function loadReportData(attemptId: number) {
 
   const yearlyTrend = Array.from(byYear.values()).sort((a, b) => a.year - b.year);
 
+  // Delta capaian dibanding periode tahun sebelumnya (jika ada)
+  const priorYearEntry = [...yearlyTrend]
+    .filter((pt) => pt.year < attempt.exam.period.year)
+    .pop();
+  const yearDelta = priorYearEntry
+    ? {
+        prevYear: priorYearEntry.year,
+        diff: round2((attempt.finalPercentage ?? 0) - priorYearEntry.finalPercentage),
+      }
+    : null;
+
+  // Pembahasan per soal (hanya jika sudah graded & diizinkan paket ujian atau dilihat Dosen/Admin)
+  const canExposeReview =
+    attempt.status === 'graded' &&
+    (includeReview || attempt.exam.showReviewAfterGraded);
+  const answerReview = canExposeReview
+    ? attempt.exam.questions.map((q) => {
+        const ans = ansByQ.get(q.id);
+        return {
+          questionId: q.id,
+          orderNumber: q.orderNumber,
+          type: q.type as 'pg' | 'essay',
+          topicName: q.topic.name,
+          weight: q.weight,
+          questionText: q.questionText,
+          selectedOptionLabel: ans?.selectedOptionLabel ?? null,
+          correctOptionLabel: q.correctOptionLabel ?? null,
+          essayAnswer: ans?.essayAnswer ?? null,
+          earnedScore: ans?.earnedScore ?? 0,
+          isCorrect: ans?.isCorrect ?? null,
+          teacherNote: ans?.teacherNote ?? null,
+        };
+      })
+    : [];
+
   // Semua riwayat graded mahasiswa ini untuk switcher cepat antar periode
   const availableReports = allGradedByStudent.map((att) => ({
     attemptId: att.id,
@@ -151,7 +194,10 @@ export async function loadReportData(attemptId: number) {
       year: attempt.exam.period.year,
       periodName: attempt.exam.period.name,
       passingGrade: attempt.exam.passingGrade,
+      showReviewAfterGraded: attempt.exam.showReviewAfterGraded,
     },
+    yearDelta,
+    answerReview,
     topicBreakdown,
     yearlyTrend,
     availableReports,

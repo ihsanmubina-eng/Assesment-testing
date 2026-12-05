@@ -14,7 +14,7 @@ export default async function EssayGraderPage(context: {
   const { attemptId } = await context.params;
   const id = Number(attemptId);
 
-  const [attempt, shellCounts] = await Promise.all([
+  const [attempt, shellCounts, nextPending] = await Promise.all([
     prisma.examAttempt.findUnique({
       where: { id },
       include: {
@@ -32,6 +32,14 @@ export default async function EssayGraderPage(context: {
       },
     }),
     getStaffShellCounts(),
+    prisma.examAttempt.findFirst({
+      where: {
+        status: 'waiting_grading',
+        id: { not: id },
+      },
+      orderBy: { submittedAt: 'asc' },
+      select: { id: true, user: { select: { name: true } } },
+    }),
   ]);
 
   if (!attempt) notFound();
@@ -75,6 +83,11 @@ export default async function EssayGraderPage(context: {
         maxPossibleScore={attempt.maxPossibleScore}
         passingGrade={attempt.exam.passingGrade}
         items={essayItems}
+        nextPendingAttempt={
+          nextPending
+            ? { id: nextPending.id, studentName: nextPending.user.name }
+            : null
+        }
       />
     </StaffShell>
   );

@@ -111,6 +111,7 @@ model Exam {
   randomizeQuestions    Boolean             @default(true) @map("randomize_questions")
   randomizeOptions      Boolean             @default(true) @map("randomize_options")
   showReviewAfterGraded Boolean             @default(false) @map("show_review_after_graded")
+  announcementText      String?             @map("announcement_text")
   startAt               DateTime            @map("start_at")
   endAt                 DateTime            @map("end_at")
   status                String              @default("draft") @db.VarChar(20)

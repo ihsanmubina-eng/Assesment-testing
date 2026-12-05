@@ -12,8 +12,9 @@ import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncExamAndAttemptLifecycles } from '@/lib/exam-engine';
 import { computeRemainingSeconds } from '@/lib/formulas';
-import { cn, formatCountdown, formatDateTimeId, formatScore } from '@/lib/utils';
+import { cn, formatDateTimeId, formatScore } from '@/lib/utils';
 import { StudentHeader } from '@/components/layout/StudentHeader';
+import { LiveCountdownText } from '@/components/student/LiveCountdownText';
 
 export const dynamic = 'force-dynamic';
 
@@ -297,9 +298,11 @@ export default async function StudentDashboardPage(context: {
                             {attempt ? 'Sisa Waktu' : 'Durasi'}
                           </div>
                           <div className="mt-0.5 font-headline text-[14px] font-semibold text-light-on-surface tabular-nums">
-                            {attempt
-                              ? formatCountdown(remaining)
-                              : `${exam.durationMinutes} Menit`}
+                            {attempt ? (
+                              <LiveCountdownText initialSeconds={remaining} />
+                            ) : (
+                              `${exam.durationMinutes} Menit`
+                            )}
                           </div>
                           <div className="text-[11px] text-slate-muted">
                             Timer sinkron server
@@ -334,7 +337,9 @@ export default async function StudentDashboardPage(context: {
                           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded bg-royal-blue px-4 text-[14px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
                         >
                           <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
-                          <span>Lanjutkan Ujian ({formatCountdown(remaining)})</span>
+                          <span>
+                            Lanjutkan Ujian (<LiveCountdownText initialSeconds={remaining} />)
+                          </span>
                         </Link>
                       ) : (
                         <Link

@@ -66,5 +66,6 @@ export async function POST(
     remainingSeconds,
     violationCount: attempt.violationCount,
     maxViolations: attempt.maxViolationsOverride ?? attempt.exam.maxViolations,
+    announcementText: attempt.exam.announcementText ?? null,
   });
 }

@@ -29,7 +29,8 @@
     background: #ffffff !important;
     color: #0f172a !important;
   }
-  .no-print {
+  .no-print,
+  .cbt-no-print {
     display: none !important;
   }
   .print-break-avoid {

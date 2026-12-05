@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Save } from 'lucide-react';
 import { FormulaImage } from '@/components/exam/FormulaImage';
 import { cn, formatScore } from '@/lib/utils';
 
@@ -28,6 +28,7 @@ export function EssayGraderClient({
   maxPossibleScore,
   passingGrade,
   items,
+  nextPendingAttempt = null,
 }: {
   attemptId: number;
   userId: number;
@@ -36,6 +37,7 @@ export function EssayGraderClient({
   maxPossibleScore: number;
   passingGrade: number;
   items: EssayItem[];
+  nextPendingAttempt?: { id: number; studentName: string } | null;
 }) {
   const router = useRouter();
   const [activeIdx, setActiveIdx] = useState(0);
@@ -48,6 +50,17 @@ export function EssayGraderClient({
   const [savingScore, setSavingScore] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+
+  useEffect(() => {
+    if (!isDirty || finalizing) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty, finalizing]);
 
   const currentItem = items[activeIdx];
   const allScored = items.every(
@@ -92,6 +105,7 @@ export function EssayGraderClient({
       return;
     }
 
+    setIsDirty(false);
     setFeedbackMsg('Skor soal berhasil disimpan.');
     if (advanceNext && activeIdx < items.length - 1) {
       setActiveIdx(activeIdx + 1);
@@ -99,7 +113,7 @@ export function EssayGraderClient({
     }
   }
 
-  async function handleFinalizeAll() {
+  async function handleFinalizeAll(goToNextPending = false) {
     if (!allScored || finalizing) return;
     setFinalizing(true);
     setFeedbackMsg(null);
@@ -135,7 +149,12 @@ export function EssayGraderClient({
       return;
     }
 
-    router.push(`/teacher/students/${userId}/reports/${attemptId}?from=grading`);
+    setIsDirty(false);
+    if (goToNextPending && nextPendingAttempt) {
+      router.push(`/teacher/grading/${nextPendingAttempt.id}`);
+    } else {
+      router.push(`/teacher/students/${userId}/reports/${attemptId}?from=grading`);
+    }
     router.refresh();
   }
 
@@ -209,21 +228,36 @@ export function EssayGraderClient({
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={!allScored || finalizing}
-            onClick={handleFinalizeAll}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded bg-emerald px-4 py-2 text-[13px] font-medium text-white hover:opacity-95 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 transition-colors duration-state-change"
-          >
-            <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
-            <span>
-              {finalizing
-                ? 'Memfinalisasi & Menyusun Rapor...'
-                : status === 'graded'
-                ? 'Perbarui Nilai Final'
-                : 'Finalisasi Nilai & Rilis Rapor'}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!allScored || finalizing}
+              onClick={() => void handleFinalizeAll(false)}
+              className="inline-flex h-10 items-center gap-2 rounded bg-emerald px-4 text-[13px] font-medium text-white hover:opacity-95 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 transition-colors duration-state-change"
+            >
+              <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+              <span>
+                {finalizing
+                  ? 'Memfinalisasi...'
+                  : status === 'graded'
+                  ? 'Perbarui Nilai Final'
+                  : 'Finalisasi & Lihat Rapor'}
+              </span>
+            </button>
+
+            {nextPendingAttempt && (
+              <button
+                type="button"
+                disabled={!allScored || finalizing}
+                onClick={() => void handleFinalizeAll(true)}
+                title={`Lanjut ke ${nextPendingAttempt.studentName}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 transition-colors duration-state-change"
+              >
+                <span>Finalisasi &amp; Lanjut Berikutnya</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -297,6 +331,7 @@ export function EssayGraderClient({
                 value={scores[currentItem.questionId] ?? ''}
                 onChange={(e) => {
                   const v = e.target.value;
+                  setIsDirty(true);
                   setScores((prev) => ({
                     ...prev,
                     [currentItem.questionId]:
@@ -319,12 +354,13 @@ export function EssayGraderClient({
                     <button
                       key={ratio}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setIsDirty(true);
                         setScores((prev) => ({
                           ...prev,
                           [currentItem.questionId]: preset,
-                        }))
-                      }
+                        }));
+                      }}
                       className={cn(
                         'h-9 rounded border font-mono text-[12px] font-medium tabular-nums transition-colors duration-state-change',
                         active

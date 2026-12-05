@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BookOpenCheck,
   CheckCircle2,
+  ChevronDown,
   Info,
   Printer,
   RefreshCw,
@@ -41,6 +42,7 @@ export function ReportProfileClient({
   const [selectedTrendTopic, setSelectedTrendTopic] = useState<string>('ALL');
   const [aiState, setAiState] = useState(data.aiFeedback);
   const [regenerating, setRegenerating] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const trendSeries = data.yearlyTrend.map((pt) =>
     selectedTrendTopic === 'ALL'
@@ -184,8 +186,19 @@ export function ReportProfileClient({
               <div className="mt-1 font-headline text-[26px] font-semibold leading-none text-royal-blue tabular-nums">
                 {formatScore(data.attempt.finalPercentage)}
               </div>
-              <div className="mt-1 font-mono text-[11px] text-slate-muted tabular-nums">
-                KKM {data.exam.passingGrade}
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                <span className="text-slate-muted">KKM {data.exam.passingGrade}</span>
+                {data.yearDelta && (
+                  <span
+                    className={cn(
+                      'font-medium',
+                      data.yearDelta.diff >= 0 ? 'text-emerald' : 'text-rose'
+                    )}
+                  >
+                    {data.yearDelta.diff >= 0 ? '+' : ''}
+                    {formatScore(data.yearDelta.diff)} vs {data.yearDelta.prevYear}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -510,6 +523,102 @@ export function ReportProfileClient({
           </div>
         )}
       </section>
+
+      {/* Mode Pembahasan Jawaban & Catatan Koreksi Essay */}
+      {data.answerReview.length > 0 && (
+        <section className="rounded-md border border-light-outline bg-light-surface-card overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setReviewOpen((v) => !v)}
+            className="flex w-full items-center justify-between px-6 py-4 text-left hover:bg-light-surface/60 transition-colors duration-state-change"
+          >
+            <div>
+              <h3 className="font-headline text-[16px] font-semibold text-light-on-surface">
+                Pembahasan Jawaban &amp; Catatan Koreksi ({data.answerReview.length} Soal)
+              </h3>
+              <p className="text-[12px] text-slate-muted">
+                Lihat rincian jawaban tiap soal, kunci benar Pilihan Ganda, serta umpan balik Essay dari dosen
+              </p>
+            </div>
+            <ChevronDown
+              className={cn(
+                'h-5 w-5 text-slate-muted transition-transform duration-state-change',
+                reviewOpen && 'rotate-180'
+              )}
+              strokeWidth={1.5}
+            />
+          </button>
+
+          {reviewOpen && (
+            <div className="divide-y divide-light-outline border-t border-light-outline">
+              {data.answerReview.map((item, idx) => (
+                <div key={item.questionId} className="p-5 sm:px-6 flex flex-col gap-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-light-surface-variant px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums">
+                        No. {idx + 1}
+                      </span>
+                      <span className="rounded bg-light-surface px-2 py-0.5 text-[12px] text-slate-muted border border-light-outline">
+                        {item.topicName}
+                      </span>
+                      <span className="text-[12px] text-slate-muted">
+                        {item.type === 'pg' ? 'Pilihan Ganda' : 'Essay'}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        'rounded px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums',
+                        item.earnedScore >= item.weight
+                          ? 'bg-soft-emerald text-on-soft-emerald'
+                          : item.earnedScore > 0
+                          ? 'bg-soft-amber text-on-soft-amber'
+                          : 'bg-soft-rose text-on-soft-rose'
+                      )}
+                    >
+                      {formatScore(item.earnedScore)}/{formatScore(item.weight)} poin
+                    </span>
+                  </div>
+
+                  <p className="text-[14px] leading-relaxed text-light-on-surface">
+                    {item.questionText}
+                  </p>
+
+                  {item.type === 'pg' ? (
+                    <div className="flex flex-wrap items-center gap-4 text-[13px] font-mono">
+                      <span className="text-light-on-surface-variant">
+                        Jawaban Anda:{' '}
+                        <strong className="text-light-on-surface">
+                          {item.selectedOptionLabel ?? 'Kosong'}
+                        </strong>
+                      </span>
+                      <span className="text-emerald">
+                        Kunci Benar: <strong>{item.correctOptionLabel ?? '—'}</strong>
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2 text-[13px]">
+                      <div className="rounded border border-light-outline bg-light-surface p-3 whitespace-pre-line text-light-on-surface-variant">
+                        <span className="block text-[11px] font-medium text-slate-muted mb-1">
+                          Jawaban Anda
+                        </span>
+                        {item.essayAnswer?.trim() || '(Tidak dijawab)'}
+                      </div>
+                      {item.teacherNote && (
+                        <div className="rounded border border-royal-blue/25 bg-soft-blue/50 p-3 text-on-soft-blue">
+                          <span className="block text-[11px] font-semibold mb-0.5">
+                            Catatan Koreksi Dosen
+                          </span>
+                          {item.teacherNote}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Bottom Navigation Bar (so users don't have to scroll back to top) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-light-outline pt-4">

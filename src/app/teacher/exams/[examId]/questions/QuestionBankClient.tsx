@@ -40,6 +40,8 @@ interface QuestionBankProps {
     imagePath: string | null;
     correctOptionLabel: string | null;
     essayRubric: string | null;
+    gradedCount?: number;
+    avgPct?: number | null;
     options: Array<{ label: string; optionText: string }>;
   }>;
   batches: Array<{
@@ -429,6 +431,21 @@ export function QuestionBankClient({
                   <span className="font-mono text-[12px] text-slate-muted tabular-nums">
                     Bobot {q.weight}
                   </span>
+                  {q.avgPct !== null && q.avgPct !== undefined && (q.gradedCount ?? 0) > 0 && (
+                    <span
+                      title={`Rata-rata capaian dari ${q.gradedCount} peserta dinilai`}
+                      className={cn(
+                        'rounded px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums',
+                        q.avgPct < 50
+                          ? 'bg-soft-rose text-on-soft-rose'
+                          : q.avgPct >= 75
+                          ? 'bg-soft-emerald text-on-soft-emerald'
+                          : 'bg-light-surface-variant text-light-on-surface-variant'
+                      )}
+                    >
+                      {q.type === 'pg' ? 'Benar' : 'Rata-rata'} {q.avgPct}% ({q.gradedCount} mhs)
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2">

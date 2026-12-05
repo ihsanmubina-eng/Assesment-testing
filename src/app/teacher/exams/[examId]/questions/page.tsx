@@ -14,7 +14,7 @@ export default async function QuestionBankPage(context: {
   const { examId } = await context.params;
   const id = Number(examId);
 
-  const [exam, topics, shellCounts] = await Promise.all([
+  const [exam, topics, shellCounts, gradedAnswers] = await Promise.all([
     prisma.exam.findUnique({
       where: { id },
       include: {
@@ -35,10 +35,25 @@ export default async function QuestionBankPage(context: {
     }),
     prisma.topic.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }),
     getStaffShellCounts(id),
+    prisma.studentAnswer.findMany({
+      where: {
+        attempt: { examId: id, status: 'graded' },
+      },
+      select: { questionId: true, earnedScore: true },
+    }),
   ]);
 
   if (!exam) {
     notFound();
+  }
+
+  // Analitik Butir Soal (Item Analysis) per questionId
+  const answerAgg = new Map<number, { sum: number; count: number }>();
+  for (const a of gradedAnswers) {
+    const cur = answerAgg.get(a.questionId) ?? { sum: 0, count: 0 };
+    cur.sum += a.earnedScore ?? 0;
+    cur.count += 1;
+    answerAgg.set(a.questionId, cur);
   }
 
   return (
@@ -60,22 +75,31 @@ export default async function QuestionBankPage(context: {
           targetClassNames: exam.targetClasses.map((tc) => tc.academicClass.name),
         }}
         topics={topics.map((t) => ({ id: t.id, code: t.code, name: t.name }))}
-        questions={exam.questions.map((q) => ({
-          id: q.id,
-          orderNumber: q.orderNumber,
-          type: q.type as 'pg' | 'essay',
-          topicCode: q.topic.code,
-          topicName: q.topic.name,
-          weight: q.weight,
-          questionText: q.questionText,
-          imagePath: q.imagePath,
-          correctOptionLabel: q.correctOptionLabel,
-          essayRubric: q.essayRubric,
-          options: q.options.map((o) => ({
-            label: o.label,
-            optionText: o.optionText ?? '',
-          })),
-        }))}
+        questions={exam.questions.map((q) => {
+          const stat = answerAgg.get(q.id);
+          const avgPct =
+            stat && stat.count > 0 && q.weight > 0
+              ? Math.round((stat.sum / (stat.count * q.weight)) * 1000) / 10
+              : null;
+          return {
+            id: q.id,
+            orderNumber: q.orderNumber,
+            type: q.type as 'pg' | 'essay',
+            topicCode: q.topic.code,
+            topicName: q.topic.name,
+            weight: q.weight,
+            questionText: q.questionText,
+            imagePath: q.imagePath,
+            correctOptionLabel: q.correctOptionLabel,
+            essayRubric: q.essayRubric,
+            gradedCount: stat?.count ?? 0,
+            avgPct,
+            options: q.options.map((o) => ({
+              label: o.label,
+              optionText: o.optionText ?? '',
+            })),
+          };
+        })}
         batches={exam.importBatches.map((b) => ({
           id: b.id,
           excelFilename: b.excelFilename,
