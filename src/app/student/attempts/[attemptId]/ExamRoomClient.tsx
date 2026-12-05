@@ -88,12 +88,14 @@ export function ExamRoomClient({
 
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'offline'>('saved');
   const [isOnline, setIsOnline] = useState(true);
+  const [needsFullscreenPrompt, setNeedsFullscreenPrompt] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const lastViolationAtRef = useRef<number>(0);
+  const violationInFlightRef = useRef(false);
   const essayDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSubmittingRef = useRef(false);
 
@@ -334,14 +336,17 @@ export function ExamRoomClient({
     };
   }, [flushOfflineQueue]);
 
-  // Mesin Anti-Curang Adaptif (Desktop Fullscreen + Mobile/iOS Visibility + Cooldown 3 Detik)
+  // Mesin Anti-Curang Adaptif (Desktop Fullscreen + Mobile/iOS Visibility + Dedup Multi-Event)
   const triggerViolation = useCallback(
     async (violationType: string, metadata?: Record<string, unknown>) => {
       if (isSubmittingRef.current || sessionStatus !== 'in_progress') return;
+      if (violationInFlightRef.current) return;
       const now = Date.now();
-      // Cooldown debounce 3 detik sesuai PRD Bagian 1.4 Modul C
-      if (now - lastViolationAtRef.current < 3000) return;
+      // Dedup singkat (1,5 detik) agar 1 aksi (misal Alt+Tab -> blur + visibilitychange + fullscreenchange) tidak dihitung ganda.
+      // Di-reset otomatis saat peserta masuk kembali ke mode Fullscreen sehingga keluar fullscreen ke-2 selalu langsung terdeteksi.
+      if (now - lastViolationAtRef.current < 1500) return;
       lastViolationAtRef.current = now;
+      violationInFlightRef.current = true;
 
       try {
         const res = await fetch(`/api/attempts/${attempt.id}/violations`, {
@@ -369,6 +374,7 @@ export function ExamRoomClient({
 
         if (data.action === 'lock') {
           setWarningModal(null);
+          setNeedsFullscreenPrompt(false);
           setSessionStatus('locked');
           return;
         }
@@ -381,18 +387,27 @@ export function ExamRoomClient({
         });
       } catch {
         // Jika offline, jangan kunci klien secara keliru
+      } finally {
+        violationInFlightRef.current = false;
       }
     },
     [attempt.id, router, sessionStatus]
   );
 
   useEffect(() => {
-    if (sessionStatus !== 'in_progress') return;
+    if (sessionStatus !== 'in_progress') {
+      setNeedsFullscreenPrompt(false);
+      return;
+    }
 
     const isDesktop =
       typeof window !== 'undefined' &&
-      window.innerWidth >= 1024 &&
-      !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+      Boolean(document.documentElement?.requestFullscreen);
+
+    if (isDesktop && !document.fullscreenElement) {
+      setNeedsFullscreenPrompt(true);
+    }
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
@@ -405,7 +420,13 @@ export function ExamRoomClient({
     };
 
     const onFullscreenChange = () => {
-      if (isDesktop && !document.fullscreenElement && !isSubmittingRef.current) {
+      if (!isDesktop) return;
+      if (document.fullscreenElement) {
+        // Reset cooldown segera setelah kembali ke fullscreen agar keluar fullscreen berikutnya langsung terpicu
+        lastViolationAtRef.current = 0;
+        setNeedsFullscreenPrompt(false);
+      } else if (!isSubmittingRef.current) {
+        setNeedsFullscreenPrompt(true);
         void triggerViolation('exit_fullscreen', { source: 'fullscreenchange' });
       }
     };
@@ -939,24 +960,58 @@ export function ExamRoomClient({
             <button
               type="button"
               onClick={async () => {
-                if (
-                  window.innerWidth >= 1024 &&
-                  document.documentElement?.requestFullscreen &&
-                  !document.fullscreenElement
-                ) {
+                const isDesktop =
+                  !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+                  Boolean(document.documentElement?.requestFullscreen);
+                lastViolationAtRef.current = 0;
+                if (isDesktop && !document.fullscreenElement) {
                   await document.documentElement
                     .requestFullscreen()
-                    .catch(() => undefined);
+                    .then(() => setNeedsFullscreenPrompt(false))
+                    .catch(() => setNeedsFullscreenPrompt(true));
                 }
                 setWarningModal(null);
               }}
-              className="mt-5 inline-flex min-h-[46px] w-full items-center justify-center rounded bg-royal-blue px-4 text-[14px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+              className="mt-5 inline-flex h-11 w-full items-center justify-center rounded bg-royal-blue px-4 text-[14px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
             >
-              Kembali ke Ruang Ujian
+              Kembali ke Ruang Ujian (Layar Penuh)
             </button>
           </div>
         </div>
       )}
+
+      {/* Gate Layar Penuh Desktop (jika masuk via Lanjutkan Ujian atau keluar tanpa modal) */}
+      {needsFullscreenPrompt &&
+        !warningModal?.open &&
+        sessionStatus === 'in_progress' && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-4">
+            <div className="w-full max-w-md rounded-md border border-light-outline bg-light-surface-card p-6 text-center">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-soft-blue text-royal-blue">
+                <ShieldAlert className="h-5 w-5" strokeWidth={1.75} />
+              </div>
+              <h2 className="mt-4 font-headline text-[18px] font-semibold text-light-on-surface">
+                Aktifkan Mode Layar Penuh
+              </h2>
+              <p className="mt-2 text-[13px] leading-relaxed text-slate-muted">
+                Ujian pada perangkat desktop wajib dikerjakan dalam mode layar
+                penuh (Fullscreen). Klik tombol di bawah untuk melanjutkan.
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  lastViolationAtRef.current = 0;
+                  await document.documentElement
+                    ?.requestFullscreen?.()
+                    .then(() => setNeedsFullscreenPrompt(false))
+                    .catch(() => undefined);
+                }}
+                className="mt-5 inline-flex h-11 w-full items-center justify-center rounded bg-royal-blue px-4 text-[14px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+              >
+                Masuk Layar Penuh
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* LAYAR 5B: Overlay Sesi Terkunci (Auto-unlock via live heartbeat polling) */}
       {sessionStatus === 'locked' && (
