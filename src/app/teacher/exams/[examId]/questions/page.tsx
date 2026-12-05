@@ -1,0 +1,89 @@
+import { notFound } from 'next/navigation';
+import { requireRole } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { StaffShell } from '@/components/layout/StaffShell';
+import { QuestionBankClient } from './QuestionBankClient';
+
+export const dynamic = 'force-dynamic';
+
+export default async function QuestionBankPage(context: {
+  params: Promise<{ examId: string }>;
+}) {
+  const sessionUser = await requireRole(['admin', 'teacher']);
+  const { examId } = await context.params;
+  const id = Number(examId);
+
+  const [exam, topics, pendingGradingCount] = await Promise.all([
+    prisma.exam.findUnique({
+      where: { id },
+      include: {
+        period: true,
+        targetClasses: { include: { academicClass: true } },
+        questions: {
+          orderBy: { orderNumber: 'asc' },
+          include: {
+            topic: true,
+            options: { orderBy: { label: 'asc' } },
+          },
+        },
+        importBatches: {
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        },
+      },
+    }),
+    prisma.topic.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }),
+    prisma.examAttempt.count({ where: { status: 'waiting_grading' } }),
+  ]);
+
+  if (!exam) {
+    notFound();
+  }
+
+  return (
+    <StaffShell
+      user={sessionUser}
+      pendingGradingCount={pendingGradingCount}
+      activeMonitorExamId={exam.id}
+      title={`Bank Soal · ${exam.title}`}
+      subtitle={`Periode ${exam.period.year} · Durasi ${exam.durationMinutes} menit · KKM ${exam.passingGrade}`}
+    >
+      <QuestionBankClient
+        exam={{
+          id: exam.id,
+          title: exam.title,
+          status: exam.status,
+          durationMinutes: exam.durationMinutes,
+          passingGrade: exam.passingGrade,
+          targetClassNames: exam.targetClasses.map((tc) => tc.academicClass.name),
+        }}
+        topics={topics.map((t) => ({ id: t.id, code: t.code, name: t.name }))}
+        questions={exam.questions.map((q) => ({
+          id: q.id,
+          orderNumber: q.orderNumber,
+          type: q.type as 'pg' | 'essay',
+          topicCode: q.topic.code,
+          topicName: q.topic.name,
+          weight: q.weight,
+          questionText: q.questionText,
+          imagePath: q.imagePath,
+          correctOptionLabel: q.correctOptionLabel,
+          essayRubric: q.essayRubric,
+          options: q.options.map((o) => ({
+            label: o.label,
+            optionText: o.optionText ?? '',
+          })),
+        }))}
+        batches={exam.importBatches.map((b) => ({
+          id: b.id,
+          excelFilename: b.excelFilename,
+          zipFilename: b.zipFilename,
+          totalRows: b.totalRows,
+          successRows: b.successRows,
+          failedRows: b.failedRows,
+          createdAt: b.createdAt.toISOString(),
+        }))}
+      />
+    </StaffShell>
+  );
+}

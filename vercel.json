@@ -1,0 +1,4 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "cp prisma/schema.postgresql.prisma prisma/schema.prisma && npx prisma generate && npx next build"
+}
