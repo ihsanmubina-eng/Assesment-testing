@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { QuestionBankClient } from './QuestionBankClient';
 
@@ -13,7 +14,7 @@ export default async function QuestionBankPage(context: {
   const { examId } = await context.params;
   const id = Number(examId);
 
-  const [exam, topics, pendingGradingCount] = await Promise.all([
+  const [exam, topics, shellCounts] = await Promise.all([
     prisma.exam.findUnique({
       where: { id },
       include: {
@@ -33,7 +34,7 @@ export default async function QuestionBankPage(context: {
       },
     }),
     prisma.topic.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }),
-    prisma.examAttempt.count({ where: { status: 'waiting_grading' } }),
+    getStaffShellCounts(id),
   ]);
 
   if (!exam) {
@@ -43,8 +44,9 @@ export default async function QuestionBankPage(context: {
   return (
     <StaffShell
       user={sessionUser}
-      pendingGradingCount={pendingGradingCount}
-      activeMonitorExamId={exam.id}
+      pendingGradingCount={shellCounts.pendingGradingCount}
+      lockedCount={shellCounts.lockedCount}
+      activeMonitorExamId={shellCounts.activeMonitorExamId}
       title={`Bank Soal · ${exam.title}`}
       subtitle={`Periode ${exam.period.year} · Durasi ${exam.durationMinutes} menit · KKM ${exam.passingGrade}`}
     >

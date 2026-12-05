@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clock } from 'lucide-react';
 import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { formatDateTimeId, formatScore } from '@/lib/utils';
 import { StaffShell } from '@/components/layout/StaffShell';
 
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function EssayGradingQueuePage() {
   const sessionUser = await requireRole(['admin', 'teacher']);
 
-  const [waitingAttempts, recentGradedEssay, ongoingExam] = await Promise.all([
+  const [waitingAttempts, recentGradedEssay, shellCounts] = await Promise.all([
     prisma.examAttempt.findMany({
       where: { status: 'waiting_grading' },
       include: {
@@ -40,14 +41,15 @@ export default async function EssayGradingQueuePage() {
       orderBy: { updatedAt: 'desc' },
       take: 6,
     }),
-    prisma.exam.findFirst({ where: { status: 'ongoing' }, select: { id: true } }),
+    getStaffShellCounts(),
   ]);
 
   return (
     <StaffShell
       user={sessionUser}
       pendingGradingCount={waitingAttempts.length}
-      activeMonitorExamId={ongoingExam?.id ?? null}
+      lockedCount={shellCounts.lockedCount}
+      activeMonitorExamId={shellCounts.activeMonitorExamId}
       title="Antrean Koreksi Essay"
       subtitle="Penilaian uraian manual dan finalisasi rilis rapor kompetensi"
     >

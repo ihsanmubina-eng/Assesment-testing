@@ -91,6 +91,7 @@ export function ExamRoomClient({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const lastViolationAtRef = useRef<number>(0);
   const essayDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -207,6 +208,7 @@ export function ExamRoomClient({
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     setSubmitting(true);
+    setSubmitError(null);
 
     if (essayDebounceRef.current) {
       clearTimeout(essayDebounceRef.current);
@@ -218,12 +220,29 @@ export function ExamRoomClient({
         method: 'POST',
       });
       const json = await res.json();
+      if (!res.ok) {
+        setSubmitError(
+          json?.error || 'Gagal mengumpulkan jawaban. Silakan coba kembali.'
+        );
+        isSubmittingRef.current = false;
+        setSubmitting(false);
+        return;
+      }
       if (document.fullscreenElement) {
         await document.exitFullscreen().catch(() => undefined);
       }
-      router.push(json?.redirectUrl || '/student/dashboard');
+      const baseRedirect = json?.redirectUrl || '/student/dashboard';
+      const submittedFlag =
+        json?.status === 'graded' ? 'graded' : 'waiting_grading';
+      const nextUrl = baseRedirect.includes('?')
+        ? baseRedirect
+        : `${baseRedirect}?submitted=${submittedFlag}`;
+      router.push(nextUrl);
       router.refresh();
     } catch {
+      setSubmitError(
+        'Koneksi terputus saat mengumpulkan jawaban. Periksa internet Anda lalu coba lagi.'
+      );
       isSubmittingRef.current = false;
       setSubmitting(false);
     }
@@ -883,12 +902,12 @@ export function ExamRoomClient({
             </div>
 
             {/* Visual Strike Meter */}
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4 flex gap-2">
               {Array.from({ length: warningModal.max }).map((_, i) => (
                 <div
                   key={i}
                   className={cn(
-                    'h-2 rounded-full',
+                    'h-2 flex-1 rounded-full',
                     i < warningModal.strike ? 'bg-rose' : 'bg-light-surface-variant'
                   )}
                 />
@@ -1008,6 +1027,12 @@ export function ExamRoomClient({
             {stats.unanswered > 0 && (
               <div className="mt-3 rounded border border-amber/30 bg-soft-amber px-3 py-2 text-[12px] text-on-soft-amber">
                 Masih terdapat {stats.unanswered} soal yang belum terisi jawaban.
+              </div>
+            )}
+
+            {submitError && (
+              <div className="mt-3 rounded border border-rose/30 bg-soft-rose px-3 py-2 text-[12px] text-on-soft-rose">
+                {submitError}
               </div>
             )}
 

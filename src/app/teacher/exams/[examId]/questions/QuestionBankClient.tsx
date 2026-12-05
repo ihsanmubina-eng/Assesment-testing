@@ -73,6 +73,13 @@ export function QuestionBankClient({
   } | null>(null);
 
   const totalWeight = questions.reduce((acc, q) => acc + q.weight, 0);
+  const STATUS_LABELS: Record<string, string> = {
+    draft: 'Draft',
+    published: 'Terpublikasi',
+    ongoing: 'Berlangsung',
+    closed: 'Ditutup',
+    archived: 'Arsip',
+  };
 
   async function handleStatusChange(nextStatus: string) {
     setStatusUpdating(true);
@@ -321,21 +328,25 @@ export function QuestionBankClient({
               {totalWeight}
             </span>{' '}
             · Status:{' '}
-            <span className="font-mono font-semibold text-royal-blue">
-              {exam.status}
+            <span className="font-medium text-royal-blue">
+              {STATUS_LABELS[exam.status] ?? exam.status}
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {exam.status === 'draft' && (
+          {(exam.status === 'draft' ||
+            exam.status === 'published' ||
+            exam.status === 'closed') && (
             <button
               type="button"
               disabled={statusUpdating}
               onClick={() => handleStatusChange('ongoing')}
-              className="inline-flex min-h-[38px] items-center rounded bg-emerald px-3.5 py-1.5 text-[13px] font-medium text-white hover:opacity-95 disabled:opacity-50"
+              className="inline-flex h-10 items-center rounded bg-emerald px-3.5 text-[13px] font-medium text-white hover:opacity-95 disabled:opacity-50"
             >
-              Publikasikan &amp; Aktifkan Sesi
+              {exam.status === 'closed'
+                ? 'Buka Kembali Sesi'
+                : 'Publikasikan & Aktifkan Sesi'}
             </button>
           )}
           {exam.status === 'ongoing' && (
@@ -343,7 +354,7 @@ export function QuestionBankClient({
               type="button"
               disabled={statusUpdating}
               onClick={() => handleStatusChange('closed')}
-              className="inline-flex min-h-[38px] items-center rounded border border-amber/40 bg-soft-amber px-3.5 py-1.5 text-[13px] font-medium text-on-soft-amber hover:bg-amber/15"
+              className="inline-flex h-10 items-center rounded border border-amber/40 bg-soft-amber px-3.5 text-[13px] font-medium text-on-soft-amber hover:bg-amber/15"
             >
               Tutup Sesi Ujian
             </button>

@@ -57,6 +57,28 @@ export function ExamsManagerClient({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusLoadingId, setStatusLoadingId] = useState<number | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  async function handleQuickStatus(examId: number, nextStatus: 'ongoing' | 'closed') {
+    setStatusNotice(null);
+    setStatusLoadingId(examId);
+    try {
+      const res = await fetch(`/api/teacher/exams/${examId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setStatusNotice(json?.error || 'Gagal memperbarui status paket ujian.');
+      } else {
+        router.refresh();
+      }
+    } finally {
+      setStatusLoadingId(null);
+    }
+  }
 
   function toggleClassId(id: number) {
     setSelectedClassIds((prev) =>
@@ -110,12 +132,18 @@ export function ExamsManagerClient({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded bg-royal-blue px-4 py-2 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+          className="inline-flex h-10 items-center gap-2 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} />
           <span>Buat Paket Ujian Baru</span>
         </button>
       </div>
+
+      {statusNotice && (
+        <div className="rounded-md border border-rose/30 bg-soft-rose px-4 py-3 text-[13px] text-on-soft-rose">
+          {statusNotice}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {exams.map((ex) => {
@@ -191,18 +219,38 @@ export function ExamsManagerClient({
               <div className="mt-5 flex flex-wrap items-center gap-2">
                 <Link
                   href={`/teacher/exams/${ex.id}/questions`}
-                  className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded bg-royal-blue px-3.5 py-2 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded bg-royal-blue px-3.5 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
                 >
                   <BookOpen className="h-4 w-4" strokeWidth={1.5} />
-                  <span>Kelola Bank Soal</span>
+                  <span>Bank Soal</span>
                 </Link>
                 <Link
                   href={`/teacher/exams/${ex.id}/monitor`}
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface px-3.5 py-2 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface px-3.5 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
                 >
                   <Radio className="h-4 w-4 text-royal-blue" strokeWidth={1.5} />
-                  <span>Monitor Live</span>
+                  <span>Monitor</span>
                 </Link>
+                {(ex.status === 'draft' || ex.status === 'published') && (
+                  <button
+                    type="button"
+                    disabled={statusLoadingId === ex.id}
+                    onClick={() => void handleQuickStatus(ex.id, 'ongoing')}
+                    className="inline-flex h-10 items-center justify-center rounded border border-emerald/30 bg-soft-emerald px-3 text-[13px] font-medium text-on-soft-emerald hover:bg-emerald/15 disabled:opacity-50"
+                  >
+                    Aktifkan
+                  </button>
+                )}
+                {ex.status === 'ongoing' && (
+                  <button
+                    type="button"
+                    disabled={statusLoadingId === ex.id}
+                    onClick={() => void handleQuickStatus(ex.id, 'closed')}
+                    className="inline-flex h-10 items-center justify-center rounded border border-amber/35 bg-soft-amber px-3 text-[13px] font-medium text-on-soft-amber hover:bg-amber/15 disabled:opacity-50"
+                  >
+                    Tutup Sesi
+                  </button>
+                )}
               </div>
             </div>
           );

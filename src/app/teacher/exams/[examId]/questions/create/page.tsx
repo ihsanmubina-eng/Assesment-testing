@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { QuestionEditorClient } from '@/components/exam/QuestionEditorClient';
 
@@ -13,9 +14,10 @@ export default async function CreateQuestionPage(context: {
   const { examId } = await context.params;
   const eId = Number(examId);
 
-  const [exam, topics] = await Promise.all([
+  const [exam, topics, shellCounts] = await Promise.all([
     prisma.exam.findUnique({ where: { id: eId } }),
     prisma.topic.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }),
+    getStaffShellCounts(eId),
   ]);
 
   if (!exam) notFound();
@@ -23,7 +25,9 @@ export default async function CreateQuestionPage(context: {
   return (
     <StaffShell
       user={sessionUser}
-      activeMonitorExamId={exam.id}
+      pendingGradingCount={shellCounts.pendingGradingCount}
+      lockedCount={shellCounts.lockedCount}
+      activeMonitorExamId={shellCounts.activeMonitorExamId}
       title="Tambah Soal Manual"
       subtitle={`Paket: ${exam.title}`}
     >

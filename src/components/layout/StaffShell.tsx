@@ -44,17 +44,19 @@ export function StaffShell({
 
   const navItems = [
     {
-      label: 'Analitik & Laporan',
+      label: 'Beranda & Analitik',
       href: '/dashboard',
       icon: BarChart3,
-      active: pathname === '/dashboard',
+      active:
+        pathname === '/dashboard' || pathname.startsWith('/teacher/students'),
     },
     {
-      label: 'Paket Ujian & Bank Soal',
+      label: 'Paket Ujian & Soal',
       href: '/teacher/exams',
       icon: BookOpen,
       active:
-        pathname.startsWith('/teacher/exams') && !pathname.includes('/monitor'),
+        (pathname.startsWith('/teacher/exams') && !pathname.includes('/monitor')) ||
+        pathname.startsWith('/teacher/questions'),
     },
     ...(activeMonitorExamId
       ? [
@@ -69,7 +71,7 @@ export function StaffShell({
         ]
       : []),
     {
-      label: 'Antrean Koreksi Essay',
+      label: 'Koreksi Essay',
       href: '/teacher/grading',
       icon: CheckSquare,
       active: pathname.startsWith('/teacher/grading'),
@@ -79,7 +81,7 @@ export function StaffShell({
     ...(user.role === 'admin'
       ? [
           {
-            label: 'Data Master Sistem',
+            label: 'Data Master',
             href: '/admin/master-data',
             icon: Database,
             active: pathname.startsWith('/admin/master-data'),
@@ -100,7 +102,7 @@ export function StaffShell({
               AsesmenMTK
             </div>
             <div className="mt-1 font-mono text-[11px] text-slate-muted">
-              {user.role === 'admin' ? 'Panel Admin' : 'Panel Dosen'}
+              {user.role === 'admin' ? 'Admin Akademik' : 'Dosen Pengampu'}
             </div>
           </div>
         </div>
@@ -209,7 +211,7 @@ export function StaffShell({
       {/* Main Content */}
       <div className="flex-1 lg:pl-64">
         <header className="no-print sticky top-0 z-30 border-b border-light-outline bg-light-surface-card/95 backdrop-blur-sm">
-          <div className="mx-auto flex min-h-[60px] max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="mx-auto flex min-h-[64px] max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <button
                 type="button"

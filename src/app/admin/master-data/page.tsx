@@ -1,5 +1,6 @@
 import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { MasterDataClient } from './MasterDataClient';
 
@@ -15,8 +16,7 @@ export default async function AdminMasterDataPage() {
     topics,
     users,
     auditLogs,
-    pendingGradingCount,
-    ongoingExam,
+    shellCounts,
   ] = await Promise.all([
     prisma.assessmentPeriod.findMany({
       include: { _count: { select: { exams: true } } },
@@ -46,16 +46,16 @@ export default async function AdminMasterDataPage() {
       orderBy: { createdAt: 'desc' },
       take: 25,
     }),
-    prisma.examAttempt.count({ where: { status: 'waiting_grading' } }),
-    prisma.exam.findFirst({ where: { status: 'ongoing' }, select: { id: true } }),
+    getStaffShellCounts(),
   ]);
 
   return (
     <StaffShell
       user={sessionUser}
-      pendingGradingCount={pendingGradingCount}
-      activeMonitorExamId={ongoingExam?.id ?? null}
-      title="Data Master & Tata Kelola Sistem"
+      pendingGradingCount={shellCounts.pendingGradingCount}
+      lockedCount={shellCounts.lockedCount}
+      activeMonitorExamId={shellCounts.activeMonitorExamId}
+      title="Data Master Sistem"
       subtitle="Kelola periode tahunan, jurusan & kelas, template fallback topik MTK, akun RBAC, serta audit log"
     >
       <MasterDataClient

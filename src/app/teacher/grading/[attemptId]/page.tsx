@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { EssayGraderClient } from './EssayGraderClient';
 
@@ -13,22 +14,25 @@ export default async function EssayGraderPage(context: {
   const { attemptId } = await context.params;
   const id = Number(attemptId);
 
-  const attempt = await prisma.examAttempt.findUnique({
-    where: { id },
-    include: {
-      user: { include: { academicClass: true } },
-      exam: {
-        include: {
-          questions: {
-            where: { type: 'essay' },
-            include: { topic: true },
-            orderBy: { orderNumber: 'asc' },
+  const [attempt, shellCounts] = await Promise.all([
+    prisma.examAttempt.findUnique({
+      where: { id },
+      include: {
+        user: { include: { academicClass: true } },
+        exam: {
+          include: {
+            questions: {
+              where: { type: 'essay' },
+              include: { topic: true },
+              orderBy: { orderNumber: 'asc' },
+            },
           },
         },
+        answers: true,
       },
-      answers: true,
-    },
-  });
+    }),
+    getStaffShellCounts(),
+  ]);
 
   if (!attempt) notFound();
 
@@ -57,6 +61,8 @@ export default async function EssayGraderPage(context: {
   return (
     <StaffShell
       user={sessionUser}
+      pendingGradingCount={shellCounts.pendingGradingCount}
+      lockedCount={shellCounts.lockedCount}
       activeMonitorExamId={attempt.examId}
       title={`Ruang Koreksi Essay · ${attempt.user.name}`}
       subtitle={`NIM ${attempt.user.identityNumber} · ${attempt.exam.title}`}

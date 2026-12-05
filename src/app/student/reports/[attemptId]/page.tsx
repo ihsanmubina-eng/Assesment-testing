@@ -8,16 +8,18 @@ export const dynamic = 'force-dynamic';
 
 export default async function StudentReportPage(context: {
   params: Promise<{ attemptId: string }>;
+  searchParams: Promise<{ submitted?: string }>;
 }) {
   const sessionUser = await requireRole(['student']);
   const { attemptId } = await context.params;
+  const { submitted } = await context.searchParams;
   const data = await loadReportData(Number(attemptId));
 
   if (!data || data.attempt.userId !== sessionUser.id) {
     notFound();
   }
 
-  // Sesuai PRD Bagian 1.4 Modul E: Tahan rapor jika Essay belum selesai dikoreksi guru
+  // Tahan rapor jika Essay belum selesai dikoreksi dosen
   if (data.attempt.status !== 'graded') {
     redirect('/student/dashboard');
   }
@@ -30,6 +32,11 @@ export default async function StudentReportPage(context: {
           data={data}
           backHref="/student/dashboard"
           backLabel="Kembali ke Beranda"
+          bannerMessage={
+            submitted === 'graded'
+              ? 'Ujian berhasil dikumpulkan dan dinilai otomatis. Berikut rapor kompetensi Anda.'
+              : null
+          }
           canRegenerateAi={false}
           reportSwitchPrefix="/student/reports"
         />

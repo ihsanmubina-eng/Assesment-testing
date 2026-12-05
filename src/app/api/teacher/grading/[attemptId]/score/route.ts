@@ -18,9 +18,19 @@ export async function POST(
   const rawScore = Number(body?.earnedScore);
   const teacherNote = body?.teacherNote ? String(body.teacherNote).trim() : null;
 
-  const question = await prisma.question.findUnique({ where: { id: questionId } });
-  if (!question || question.type !== 'essay') {
-    return NextResponse.json({ error: 'Soal essay tidak valid' }, { status: 400 });
+  const [attempt, question] = await Promise.all([
+    prisma.examAttempt.findUnique({
+      where: { id: aId },
+      select: { id: true, examId: true },
+    }),
+    prisma.question.findUnique({ where: { id: questionId } }),
+  ]);
+
+  if (!attempt) {
+    return NextResponse.json({ error: 'Sesi pengerjaan tidak ditemukan' }, { status: 404 });
+  }
+  if (!question || question.type !== 'essay' || question.examId !== attempt.examId) {
+    return NextResponse.json({ error: 'Soal essay tidak valid untuk sesi ini' }, { status: 400 });
   }
 
   if (!Number.isFinite(rawScore) || rawScore < 0 || rawScore > question.weight) {

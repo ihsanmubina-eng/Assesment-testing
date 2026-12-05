@@ -1,10 +1,25 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { Check, Download, Plus, Trash2, Upload } from 'lucide-react';
+import { Check, Download, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { cn, formatDateTimeId } from '@/lib/utils';
+
+const ROLE_LABELS: Record<string, string> = {
+  student: 'Mahasiswa',
+  teacher: 'Dosen',
+  admin: 'Admin',
+};
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  unlock_attempt: 'Buka kunci sesi',
+  force_submit_attempt: 'Kumpulkan paksa sesi',
+  finalize_grading: 'Finalisasi nilai',
+  update_exam_status_ongoing: 'Aktifkan sesi ujian',
+  update_exam_status_closed: 'Tutup sesi ujian',
+  update_exam_status_published: 'Publikasi ujian',
+};
 
 interface MasterDataProps {
   periods: Array<{
@@ -68,8 +83,13 @@ export function MasterDataClient({
 }: MasterDataProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<
-    'periods' | 'departments' | 'topics' | 'users'
+    'periods' | 'departments' | 'topics' | 'users' | 'audit'
   >('periods');
+  const [notice, setNotice] = useState<{
+    tone: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+  const [userSearch, setUserSearch] = useState('');
 
   // Period Form
   const [newYear, setNewYear] = useState(new Date().getFullYear() + 1);
@@ -97,7 +117,26 @@ export function MasterDataClient({
   const [uClassId, setUClassId] = useState<number>(classes[0]?.id ?? 0);
   const [importSummary, setImportSummary] = useState<string | null>(null);
 
+  const classesForUserDept = useMemo(
+    () =>
+      uDeptId ? classes.filter((c) => c.departmentId === uDeptId) : classes,
+    [classes, uDeptId]
+  );
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.identityNumber.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.className.toLowerCase().includes(q)
+    );
+  }, [users, userSearch]);
+
   async function postEntity(payload: Record<string, unknown>) {
+    setNotice(null);
     const res = await fetch('/api/admin/master-data', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -105,24 +144,30 @@ export function MasterDataClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      alert(json?.error || 'Operasi gagal');
+      setNotice({ tone: 'error', text: json?.error || 'Operasi gagal' });
       return false;
     }
+    setNotice({ tone: 'ok', text: 'Data berhasil disimpan.' });
     router.refresh();
     return true;
   }
 
   async function deleteEntity(entity: string, id: number) {
     if (!confirm('Hapus data master ini?')) return;
+    setNotice(null);
     const res = await fetch(
       `/api/admin/master-data?entity=${entity}&id=${id}`,
       { method: 'DELETE' }
     );
     const json = await res.json();
     if (!res.ok) {
-      alert(json?.error || 'Tidak dapat menghapus data');
+      setNotice({
+        tone: 'error',
+        text: json?.error || 'Tidak dapat menghapus data',
+      });
       return;
     }
+    setNotice({ tone: 'ok', text: 'Data berhasil dihapus.' });
     router.refresh();
   }
 
@@ -192,17 +237,21 @@ export function MasterDataClient({
       {/* Tab Navigation */}
       <div className="flex flex-wrap gap-1.5 rounded-md border border-light-outline bg-light-surface-card p-1.5">
         {[
-          { id: 'periods', label: 'Periode Tahunan' },
-          { id: 'departments', label: 'Jurusan & Kelas' },
-          { id: 'topics', label: 'Topik & Saran Fallback' },
-          { id: 'users', label: 'Akun, Import Mahasiswa & Audit' },
+          { id: 'periods', label: `Periode (${periods.length})` },
+          { id: 'departments', label: `Jurusan & Kelas (${classes.length})` },
+          { id: 'topics', label: `Topik & Fallback (${topics.length})` },
+          { id: 'users', label: `Akun & Import (${users.length})` },
+          { id: 'audit', label: `Audit Log (${auditLogs.length})` },
         ].map((tab) => (
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as typeof activeTab)}
+            onClick={() => {
+              setActiveTab(tab.id as typeof activeTab);
+              setNotice(null);
+            }}
             className={cn(
-              'rounded px-4 py-2 text-[13px] font-medium transition-colors duration-state-change',
+              'rounded px-3.5 py-2 text-[13px] font-medium transition-colors duration-state-change',
               activeTab === tab.id
                 ? 'bg-royal-blue text-white'
                 : 'text-light-on-surface-variant hover:bg-light-surface-variant'
@@ -212,6 +261,26 @@ export function MasterDataClient({
           </button>
         ))}
       </div>
+
+      {notice && (
+        <div
+          className={cn(
+            'flex items-center justify-between rounded-md border px-4 py-3 text-[13px] font-medium',
+            notice.tone === 'error'
+              ? 'border-rose/30 bg-soft-rose text-on-soft-rose'
+              : 'border-emerald/30 bg-soft-emerald/60 text-on-soft-emerald'
+          )}
+        >
+          <span>{notice.text}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-[12px] underline"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
 
       {/* TAB 1: PERIODE TAHUNAN */}
       {activeTab === 'periods' && (
@@ -407,7 +476,7 @@ export function MasterDataClient({
                 });
                 if (ok) setClsName('');
               }}
-              className="grid grid-cols-1 gap-2 sm:grid-cols-4"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-5"
             >
               <select
                 value={clsDeptId}
@@ -428,11 +497,22 @@ export function MasterDataClient({
                 onChange={(e) => setClsName(e.target.value)}
                 className="h-10 sm:col-span-2 rounded border border-light-outline-strong px-3 text-[13px]"
               />
+              <input
+                type="number"
+                required
+                min={2020}
+                max={2040}
+                aria-label="Tahun angkatan"
+                placeholder="Angkatan"
+                value={clsCohort}
+                onChange={(e) => setClsCohort(Number(e.target.value))}
+                className="h-10 rounded border border-light-outline-strong px-3 font-mono text-[13px]"
+              />
               <button
                 type="submit"
                 className="h-10 rounded bg-royal-blue px-3 text-[13px] font-medium text-white hover:bg-royal-blue-hover"
               >
-                Simpan Kelas
+                Simpan
               </button>
             </form>
 
@@ -644,11 +724,23 @@ export function MasterDataClient({
                   className="h-10 rounded border border-light-outline-strong px-3 text-[13px]"
                 />
               </div>
-              {uRole === 'student' && (
-                <div className="grid grid-cols-2 gap-2.5">
+              {uRole !== 'admin' && (
+                <div
+                  className={cn(
+                    'grid gap-2.5',
+                    uRole === 'student' ? 'grid-cols-2' : 'grid-cols-1'
+                  )}
+                >
                   <select
                     value={uDeptId}
-                    onChange={(e) => setUDeptId(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextDeptId = Number(e.target.value);
+                      setUDeptId(nextDeptId);
+                      const firstClass = classes.find(
+                        (c) => c.departmentId === nextDeptId
+                      );
+                      if (firstClass) setUClassId(firstClass.id);
+                    }}
                     className="h-10 rounded border border-light-outline-strong bg-white px-3 text-[13px]"
                   >
                     {departments.map((d) => (
@@ -657,17 +749,19 @@ export function MasterDataClient({
                       </option>
                     ))}
                   </select>
-                  <select
-                    value={uClassId}
-                    onChange={(e) => setUClassId(Number(e.target.value))}
-                    className="h-10 rounded border border-light-outline-strong bg-white px-3 text-[13px]"
-                  >
-                    {classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                  {uRole === 'student' && (
+                    <select
+                      value={uClassId}
+                      onChange={(e) => setUClassId(Number(e.target.value))}
+                      className="h-10 rounded border border-light-outline-strong bg-white px-3 text-[13px]"
+                    >
+                      {classesForUserDept.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               )}
               <button
@@ -722,8 +816,23 @@ export function MasterDataClient({
 
           {/* Users Table */}
           <div className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
-            <div className="border-b border-light-outline px-6 py-3.5 font-headline text-[15px] font-semibold">
-              Daftar Akun Terdaftar ({users.length})
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline px-6 py-3.5">
+              <span className="font-headline text-[15px] font-semibold">
+                Daftar Akun Terdaftar ({filteredUsers.length})
+              </span>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-muted"
+                  strokeWidth={1.5}
+                />
+                <input
+                  type="search"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Cari NIM, NIP, atau nama"
+                  className="h-9 w-56 rounded border border-light-outline bg-white pl-8 pr-3 text-[13px] focus:border-royal-blue focus:outline-none"
+                />
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[13px]">
@@ -732,12 +841,12 @@ export function MasterDataClient({
                     <th className="px-6 py-2.5">NIM / NIP</th>
                     <th className="px-4 py-2.5">Nama</th>
                     <th className="px-4 py-2.5">Email</th>
-                    <th className="px-4 py-2.5">Role</th>
+                    <th className="px-4 py-2.5">Peran</th>
                     <th className="px-4 py-2.5">Kelas</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-light-outline">
-                  {users.map((u) => (
+                  {filteredUsers.map((u) => (
                     <tr key={u.id}>
                       <td className="px-6 py-3 font-mono text-[12px]">
                         {u.identityNumber}
@@ -745,8 +854,8 @@ export function MasterDataClient({
                       <td className="px-4 py-3 font-medium">{u.name}</td>
                       <td className="px-4 py-3 text-slate-muted">{u.email}</td>
                       <td className="px-4 py-3">
-                        <span className="rounded bg-light-surface-variant px-2 py-0.5 font-mono text-[11px]">
-                          {u.role}
+                        <span className="rounded bg-light-surface-variant px-2 py-0.5 text-[11px] font-medium text-light-on-surface-variant">
+                          {ROLE_LABELS[u.role] ?? u.role}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-[12px] text-slate-muted">
@@ -758,25 +867,45 @@ export function MasterDataClient({
               </table>
             </div>
           </div>
+        </div>
+      )}
 
-          {/* System Audit Logs */}
-          <div className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
-            <div className="border-b border-light-outline px-6 py-3.5 font-headline text-[15px] font-semibold">
-              System Audit Log (Aktivitas Kritis Terakhir)
+      {/* TAB 5: AUDIT LOG SISTEM */}
+      {activeTab === 'audit' && (
+        <div className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
+          <div className="flex items-center justify-between border-b border-light-outline px-6 py-4">
+            <div>
+              <h2 className="font-headline text-[16px] font-semibold">
+                Log Aktivitas Kritis Sistem
+              </h2>
+              <p className="text-[12px] text-slate-muted">
+                Riwayat pembukaan kunci sesi, pengumpulan paksa, perubahan status ujian, dan finalisasi nilai
+              </p>
             </div>
+            <span className="font-mono text-[12px] text-slate-muted tabular-nums">
+              {auditLogs.length} catatan terakhir
+            </span>
+          </div>
+          {auditLogs.length === 0 ? (
+            <div className="p-8 text-center text-[13px] text-slate-muted">
+              Belum ada aktivitas kritis yang tercatat.
+            </div>
+          ) : (
             <div className="divide-y divide-light-outline text-[13px]">
               {auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-6 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2 px-6 py-3"
                 >
-                  <div>
-                    <span className="rounded bg-soft-blue px-2 py-0.5 font-mono text-[11px] font-medium text-on-soft-blue">
-                      {log.action}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-soft-blue px-2 py-0.5 text-[11px] font-medium text-on-soft-blue">
+                      {AUDIT_ACTION_LABELS[log.action] ?? log.action}
                     </span>
-                    <span className="ml-2 text-light-on-surface">
-                      oleh <strong>{log.actorName}</strong> pada {log.subjectType} #
-                      {log.subjectId}
+                    <span className="text-light-on-surface">
+                      oleh <span className="font-medium">{log.actorName}</span> ·{' '}
+                      <span className="font-mono text-[12px] text-slate-muted">
+                        {log.subjectType} #{log.subjectId}
+                      </span>
                     </span>
                   </div>
                   <span className="font-mono text-[11px] text-slate-muted tabular-nums">
@@ -785,7 +914,7 @@ export function MasterDataClient({
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>

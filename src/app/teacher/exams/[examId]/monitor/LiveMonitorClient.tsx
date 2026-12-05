@@ -1,8 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
   History,
   Laptop,
   RefreshCw,
@@ -12,6 +16,23 @@ import {
   X,
 } from 'lucide-react';
 import { cn, formatCountdown, formatDateTimeId } from '@/lib/utils';
+
+const EXAM_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  published: 'Terpublikasi',
+  ongoing: 'Berlangsung',
+  closed: 'Ditutup',
+  archived: 'Arsip',
+};
+
+const VIOLATION_TYPE_LABELS: Record<string, string> = {
+  exit_fullscreen: 'Keluar layar penuh',
+  tab_switch: 'Berpindah tab browser',
+  window_blur: 'Fokus jendela berpindah',
+  copy_paste: 'Percobaan salin/tempel',
+  devtools: 'Membuka DevTools',
+  right_click: 'Klik kanan di area soal',
+};
 
 interface ParticipantRow {
   attemptId: number;
@@ -134,13 +155,25 @@ export function LiveMonitorClient({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Top Switcher & Auto-Poll Status */}
+      {/* Top Back Navigation, Exam Switcher & Auto-Poll Status */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-light-outline bg-light-surface-card p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-[13px] font-medium text-slate-muted">
-            Paket Ujian:
-          </label>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/teacher/exams"
+            className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <span>Daftar Paket</span>
+          </Link>
+          <Link
+            href={`/teacher/exams/${examId}/questions`}
+            className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[13px] font-medium text-light-on-surface-variant hover:bg-light-surface-variant"
+          >
+            <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Bank Soal</span>
+          </Link>
           <select
+            aria-label="Pilih paket ujian"
             value={examId}
             onChange={(e) =>
               router.push(`/teacher/exams/${e.target.value}/monitor`)
@@ -149,7 +182,7 @@ export function LiveMonitorClient({
           >
             {allExams.map((ex) => (
               <option key={ex.id} value={ex.id}>
-                {ex.title} ({ex.status})
+                {ex.title} ({EXAM_STATUS_LABELS[ex.status] ?? ex.status})
               </option>
             ))}
           </select>
@@ -358,20 +391,20 @@ export function LiveMonitorClient({
 
                       <td className="px-4 py-3.5">
                         {p.status === 'locked' ? (
-                          <span className="rounded-full bg-soft-rose px-2.5 py-0.5 text-[11px] font-semibold text-on-soft-rose">
-                            TERKUNCI
+                          <span className="rounded bg-soft-rose px-2 py-0.5 text-[11px] font-medium text-on-soft-rose">
+                            Terkunci
                           </span>
                         ) : p.status === 'in_progress' ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-blue px-2.5 py-0.5 text-[11px] font-medium text-on-soft-blue">
+                          <span className="inline-flex items-center gap-1.5 rounded bg-soft-blue px-2 py-0.5 text-[11px] font-medium text-on-soft-blue">
                             <span className="h-1.5 w-1.5 rounded-full bg-royal-blue" />
                             Mengerjakan
                           </span>
                         ) : p.status === 'waiting_grading' ? (
-                          <span className="rounded-full bg-soft-amber px-2.5 py-0.5 text-[11px] font-medium text-on-soft-amber">
+                          <span className="rounded bg-soft-amber px-2 py-0.5 text-[11px] font-medium text-on-soft-amber">
                             Menunggu Koreksi
                           </span>
                         ) : (
-                          <span className="rounded-full bg-soft-emerald px-2.5 py-0.5 text-[11px] font-medium text-on-soft-emerald">
+                          <span className="rounded bg-soft-emerald px-2 py-0.5 text-[11px] font-medium text-on-soft-emerald">
                             Selesai Dinilai
                           </span>
                         )}
@@ -412,8 +445,27 @@ export function LiveMonitorClient({
                               className="inline-flex h-8 items-center gap-1 rounded border border-rose/30 bg-soft-rose px-2.5 text-[12px] font-medium text-on-soft-rose hover:bg-rose/15"
                             >
                               <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
-                              <span>Submit</span>
+                              <span>Akhiri Sesi</span>
                             </button>
+                          )}
+
+                          {p.status === 'waiting_grading' && (
+                            <Link
+                              href={`/teacher/grading/${p.attemptId}`}
+                              className="inline-flex h-8 items-center gap-1 rounded bg-royal-blue px-2.5 text-[12px] font-medium text-white hover:bg-royal-blue-hover"
+                            >
+                              <span>Koreksi Essay</span>
+                            </Link>
+                          )}
+
+                          {p.status === 'graded' && (
+                            <Link
+                              href={`/teacher/students/${p.userId}/reports/${p.attemptId}?from=monitor`}
+                              className="inline-flex h-8 items-center gap-1 rounded border border-light-outline bg-light-surface px-2.5 text-[12px] font-medium text-royal-blue hover:bg-soft-blue"
+                            >
+                              <span>Rapor</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            </Link>
                           )}
                         </div>
                       </td>
@@ -461,7 +513,7 @@ export function LiveMonitorClient({
                         Strike #{v.strikeNumber}
                       </span>
                       <span className="ml-2 font-medium text-light-on-surface">
-                        {v.violationType}
+                        {VIOLATION_TYPE_LABELS[v.violationType] ?? v.violationType}
                       </span>
                     </div>
                     <span className="font-mono text-[11px] text-slate-muted tabular-nums">

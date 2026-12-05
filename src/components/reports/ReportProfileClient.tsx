@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   ArrowLeft,
   BookOpenCheck,
+  CheckCircle2,
   Info,
   Printer,
   RefreshCw,
@@ -19,6 +20,9 @@ interface ReportProfileProps {
   data: NonNullable<Awaited<ReturnType<typeof import('@/lib/report-loader').loadReportData>>>;
   backHref: string;
   backLabel: string;
+  secondaryBackHref?: string;
+  secondaryBackLabel?: string;
+  bannerMessage?: string | null;
   canRegenerateAi?: boolean;
   reportSwitchPrefix: string;
 }
@@ -27,6 +31,9 @@ export function ReportProfileClient({
   data,
   backHref,
   backLabel,
+  secondaryBackHref,
+  secondaryBackLabel,
+  bannerMessage = null,
   canRegenerateAi = false,
   reportSwitchPrefix,
 }: ReportProfileProps) {
@@ -68,15 +75,32 @@ export function ReportProfileClient({
 
   return (
     <div className="flex flex-col gap-6">
+      {bannerMessage && (
+        <div className="no-print flex items-center gap-2.5 rounded-md border border-emerald/30 bg-soft-emerald/60 px-4 py-3 text-[13px] font-medium text-on-soft-emerald">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald" strokeWidth={1.75} />
+          <span>{bannerMessage}</span>
+        </div>
+      )}
+
       {/* Top Bar Actions (Hidden on print) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={backHref}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded border border-light-outline bg-light-surface-card px-3.5 py-2 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-          <span>{backLabel}</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={backHref}
+            className="inline-flex h-10 items-center gap-2 rounded border border-light-outline bg-light-surface-card px-3.5 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <span>{backLabel}</span>
+          </Link>
+          {secondaryBackHref && secondaryBackLabel && (
+            <Link
+              href={secondaryBackHref}
+              className="inline-flex h-10 items-center rounded border border-light-outline bg-light-surface px-3.5 text-[13px] font-medium text-light-on-surface-variant hover:bg-light-surface-variant transition-colors duration-state-change"
+            >
+              {secondaryBackLabel}
+            </Link>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {data.availableReports.length > 1 && (
@@ -233,7 +257,7 @@ export function ReportProfileClient({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline pb-4">
             <div>
               <h3 className="font-headline text-[16px] font-semibold text-light-on-surface">
-                Visualisasi Kompetensi Dual-View
+                Peta Penguasaan Topik &amp; Tren Nilai
               </h3>
               <p className="text-[12px] text-slate-muted">
                 {activeChartTab === 'radar'
@@ -486,6 +510,35 @@ export function ReportProfileClient({
           </div>
         )}
       </section>
+
+      {/* Bottom Navigation Bar (so users don't have to scroll back to top) */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-light-outline pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={backHref}
+            className="inline-flex h-10 items-center gap-2 rounded border border-light-outline bg-light-surface-card px-3.5 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <span>{backLabel}</span>
+          </Link>
+          {secondaryBackHref && secondaryBackLabel && (
+            <Link
+              href={secondaryBackHref}
+              className="inline-flex h-10 items-center rounded border border-light-outline bg-light-surface px-3.5 text-[13px] font-medium text-light-on-surface-variant hover:bg-light-surface-variant transition-colors duration-state-change"
+            >
+              {secondaryBackLabel}
+            </Link>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex h-10 items-center gap-2 rounded border border-light-outline bg-light-surface-card px-4 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
+        >
+          <Printer className="h-4 w-4 text-royal-blue" strokeWidth={1.5} />
+          <span>Unduh Rapor PDF</span>
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncExamAndAttemptLifecycles } from '@/lib/exam-engine';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { ExamsManagerClient } from './ExamsManagerClient';
 
@@ -10,7 +11,7 @@ export default async function TeacherExamsPage() {
   const sessionUser = await requireRole(['admin', 'teacher']);
   await syncExamAndAttemptLifecycles();
 
-  const [periods, classes, exams, pendingGradingCount] = await Promise.all([
+  const [periods, classes, exams, shellCounts] = await Promise.all([
     prisma.assessmentPeriod.findMany({ orderBy: { year: 'desc' } }),
     prisma.academicClass.findMany({
       include: { department: true },
@@ -25,16 +26,15 @@ export default async function TeacherExamsPage() {
       },
       orderBy: { createdAt: 'desc' },
     }),
-    prisma.examAttempt.count({ where: { status: 'waiting_grading' } }),
+    getStaffShellCounts(),
   ]);
-
-  const ongoingExam = exams.find((e) => e.status === 'ongoing') ?? exams[0];
 
   return (
     <StaffShell
       user={sessionUser}
-      pendingGradingCount={pendingGradingCount}
-      activeMonitorExamId={ongoingExam?.id ?? null}
+      pendingGradingCount={shellCounts.pendingGradingCount}
+      lockedCount={shellCounts.lockedCount}
+      activeMonitorExamId={shellCounts.activeMonitorExamId}
       title="Manajemen Paket Ujian"
       subtitle="Atur jadwal, kelas sasaran, KKM, batas pelanggaran CBT, dan bank soal"
     >

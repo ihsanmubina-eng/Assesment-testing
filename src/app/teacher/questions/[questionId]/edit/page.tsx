@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { QuestionEditorClient } from '@/components/exam/QuestionEditorClient';
 
@@ -12,12 +13,13 @@ export default async function EditQuestionPage(context: {
   const sessionUser = await requireRole(['admin', 'teacher']);
   const { questionId } = await context.params;
 
-  const [question, topics] = await Promise.all([
+  const [question, topics, shellCounts] = await Promise.all([
     prisma.question.findUnique({
       where: { id: Number(questionId) },
       include: { exam: true, options: true },
     }),
     prisma.topic.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }),
+    getStaffShellCounts(),
   ]);
 
   if (!question) notFound();
@@ -30,6 +32,8 @@ export default async function EditQuestionPage(context: {
   return (
     <StaffShell
       user={sessionUser}
+      pendingGradingCount={shellCounts.pendingGradingCount}
+      lockedCount={shellCounts.lockedCount}
       activeMonitorExamId={question.examId}
       title={`Edit Soal No. ${question.orderNumber}`}
       subtitle={`Paket: ${question.exam.title}`}

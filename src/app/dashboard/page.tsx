@@ -2,6 +2,7 @@ import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncExamAndAttemptLifecycles } from '@/lib/exam-engine';
 import { round2 } from '@/lib/formulas';
+import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { AnalyticsDashboardClient } from './AnalyticsDashboardClient';
 
@@ -11,38 +12,46 @@ export default async function DashboardPage() {
   const sessionUser = await requireRole(['admin', 'teacher']);
   await syncExamAndAttemptLifecycles();
 
-  const [periods, departments, classes, topics, exams, attempts] =
-    await Promise.all([
-      prisma.assessmentPeriod.findMany({ orderBy: { year: 'desc' } }),
-      prisma.department.findMany({ orderBy: { code: 'asc' } }),
-      prisma.academicClass.findMany({
-        include: { department: true },
-        orderBy: { name: 'asc' },
-      }),
-      prisma.topic.findMany({
-        where: { isActive: true },
-        orderBy: { code: 'asc' },
-      }),
-      prisma.exam.findMany({
-        include: { period: true },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.examAttempt.findMany({
-        include: {
-          user: { include: { department: true, academicClass: true } },
-          exam: { include: { period: true } },
-          topicScores: { include: { topic: true } },
-        },
-        orderBy: { updatedAt: 'desc' },
-      }),
-    ]);
+  const [
+    shellCounts,
+    periods,
+    departments,
+    classes,
+    topics,
+    exams,
+    attempts,
+    totalUsers,
+  ] = await Promise.all([
+    getStaffShellCounts(),
+    prisma.assessmentPeriod.findMany({ orderBy: { year: 'desc' } }),
+    prisma.department.findMany({ orderBy: { code: 'asc' } }),
+    prisma.academicClass.findMany({
+      include: { department: true },
+      orderBy: { name: 'asc' },
+    }),
+    prisma.topic.findMany({
+      where: { isActive: true },
+      orderBy: { code: 'asc' },
+    }),
+    prisma.exam.findMany({
+      include: { period: true },
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.examAttempt.findMany({
+      include: {
+        user: { include: { department: true, academicClass: true } },
+        exam: { include: { period: true } },
+        topicScores: { include: { topic: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.user.count(),
+  ]);
 
   const activePeriod = periods.find((p) => p.isActive) ?? periods[0];
-  const ongoingExam = exams.find((e) => e.status === 'ongoing') ?? exams[0];
-  const pendingGradingCount = attempts.filter(
-    (a) => a.status === 'waiting_grading'
-  ).length;
-  const lockedCount = attempts.filter((a) => a.status === 'locked').length;
+  const lockedAttempt = attempts.find((a) => a.status === 'locked');
+  const inProgressCount = attempts.filter((a) => a.status === 'in_progress').length;
+  const ongoingExamsCount = exams.filter((e) => e.status === 'ongoing').length;
 
   const serializedAttempts = attempts.map((a) => {
     const weakTopics = [...a.topicScores]
@@ -85,14 +94,30 @@ export default async function DashboardPage() {
   return (
     <StaffShell
       user={sessionUser}
-      pendingGradingCount={pendingGradingCount}
-      lockedCount={lockedCount}
-      activeMonitorExamId={ongoingExam?.id ?? null}
-      title="Dashboard Analitik Kompetensi"
-      subtitle="Pemetaan penguasaan topik Matematika, kelulusan kohort, dan ekspor laporan"
+      pendingGradingCount={shellCounts.pendingGradingCount}
+      lockedCount={shellCounts.lockedCount}
+      activeMonitorExamId={shellCounts.activeMonitorExamId}
+      title="Beranda & Analitik"
+      subtitle={
+        activePeriod
+          ? `${activePeriod.name} · Ringkasan operasional ujian dan capaian kompetensi`
+          : 'Ringkasan operasional ujian dan capaian kompetensi Matematika'
+      }
     >
       <AnalyticsDashboardClient
+        userRole={sessionUser.role}
         defaultPeriodId={activePeriod?.id ?? 0}
+        operationalSummary={{
+          lockedCount: shellCounts.lockedCount,
+          lockedExamId: lockedAttempt?.examId ?? shellCounts.activeMonitorExamId,
+          lockedStudentName: lockedAttempt?.user.name ?? null,
+          pendingGradingCount: shellCounts.pendingGradingCount,
+          inProgressCount,
+          ongoingExamsCount,
+          totalExamsCount: exams.length,
+          totalUsersCount: totalUsers,
+          activeMonitorExamId: shellCounts.activeMonitorExamId,
+        }}
         periods={periods.map((p) => ({
           id: p.id,
           name: p.name,

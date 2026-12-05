@@ -104,17 +104,25 @@ export function EssayGraderClient({
     setFinalizing(true);
     setFeedbackMsg(null);
 
-    // Pastikan item aktif tersimpan terlebih dulu
-    if (currentItem && scores[currentItem.questionId] !== null) {
-      await fetch(`/api/teacher/grading/${attemptId}/score`, {
+    // Pastikan seluruh skor soal Essay yang sudah diisi tersimpan sebelum finalisasi
+    for (const item of items) {
+      const scoreVal = scores[item.questionId];
+      if (scoreVal === null || scoreVal === undefined) continue;
+      const saveRes = await fetch(`/api/teacher/grading/${attemptId}/score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          questionId: currentItem.questionId,
-          earnedScore: scores[currentItem.questionId],
-          teacherNote: notes[currentItem.questionId] ?? '',
+          questionId: item.questionId,
+          earnedScore: scoreVal,
+          teacherNote: notes[item.questionId] ?? '',
         }),
       });
+      if (!saveRes.ok) {
+        const saveJson = await saveRes.json().catch(() => ({}));
+        setFeedbackMsg(saveJson?.error || 'Gagal menyimpan salah satu skor soal.');
+        setFinalizing(false);
+        return;
+      }
     }
 
     const res = await fetch(`/api/teacher/grading/${attemptId}/finalize`, {
@@ -127,14 +135,23 @@ export function EssayGraderClient({
       return;
     }
 
-    router.push(`/teacher/students/${userId}/reports/${attemptId}`);
+    router.push(`/teacher/students/${userId}/reports/${attemptId}?from=grading`);
     router.refresh();
   }
 
   if (items.length === 0) {
     return (
-      <div className="rounded-md border border-light-outline bg-light-surface-card p-8 text-center text-slate-muted">
-        Paket ujian ini tidak memiliki soal bertipe Essay.
+      <div className="flex flex-col items-center gap-4 rounded-md border border-light-outline bg-light-surface-card p-8 text-center">
+        <p className="text-[14px] text-slate-muted">
+          Paket ujian ini tidak memiliki soal bertipe Essay.
+        </p>
+        <Link
+          href="/teacher/grading"
+          className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3.5 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+          <span>Kembali ke Antrean Koreksi</span>
+        </Link>
       </div>
     );
   }
