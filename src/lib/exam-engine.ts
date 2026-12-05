@@ -13,34 +13,46 @@ export interface QuestionOrderPayload {
   options: Record<string, string[]>;
 }
 
+// shortcut: in-memory per-instance 15s throttle for global sync; safe because grace period is 10s and critical routes pass examId
+let lastGlobalLifecycleSyncAt = 0;
+
 /**
  * Lazy Expiration Check (Pengganti Cron/Scheduler untuk Vercel Serverless)
  * Dipanggil otomatis saat akses dashboard, ruang ujian, heartbeat, dan live monitor.
  */
 export async function syncExamAndAttemptLifecycles(examId?: number) {
-  const now = new Date();
+  const nowMs = Date.now();
+  if (!examId && nowMs - lastGlobalLifecycleSyncAt < 15_000) {
+    return;
+  }
+  if (!examId) {
+    lastGlobalLifecycleSyncAt = nowMs;
+  }
 
-  await prisma.exam.updateMany({
-    where: {
-      ...(examId ? { id: examId } : {}),
-      status: 'published',
-      startAt: { lte: now },
-      endAt: { gt: now },
-    },
-    data: { status: 'ongoing' },
-  });
+  const now = new Date(nowMs);
 
-  await prisma.exam.updateMany({
-    where: {
-      ...(examId ? { id: examId } : {}),
-      status: { in: ['published', 'ongoing'] },
-      endAt: { lte: now },
-    },
-    data: { status: 'closed' },
-  });
+  await Promise.all([
+    prisma.exam.updateMany({
+      where: {
+        ...(examId ? { id: examId } : {}),
+        status: 'published',
+        startAt: { lte: now },
+        endAt: { gt: now },
+      },
+      data: { status: 'ongoing' },
+    }),
+    prisma.exam.updateMany({
+      where: {
+        ...(examId ? { id: examId } : {}),
+        status: { in: ['published', 'ongoing'] },
+        endAt: { lte: now },
+      },
+      data: { status: 'closed' },
+    }),
+  ]);
 
   // Grace period 10 detik untuk latensi jaringan
-  const graceCutoff = new Date(now.getTime() - 10_000);
+  const graceCutoff = new Date(nowMs - 10_000);
   const expiredAttempts = await prisma.examAttempt.findMany({
     where: {
       ...(examId ? { examId } : {}),

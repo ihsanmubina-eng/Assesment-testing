@@ -210,7 +210,7 @@ export function StaffShell({
 
       {/* Main Content */}
       <div className="flex-1 lg:pl-64">
-        <header className="no-print sticky top-0 z-30 border-b border-light-outline bg-light-surface-card/95 backdrop-blur-sm">
+        <header className="no-print sticky top-0 z-30 border-b border-light-outline bg-light-surface-card">
           <div className="mx-auto flex min-h-[64px] max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <button

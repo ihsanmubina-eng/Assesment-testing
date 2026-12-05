@@ -2,7 +2,6 @@ import { requireRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncExamAndAttemptLifecycles } from '@/lib/exam-engine';
 import { round2 } from '@/lib/formulas';
-import { getStaffShellCounts } from '@/lib/staff-shell-data';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { AnalyticsDashboardClient } from './AnalyticsDashboardClient';
 
@@ -13,7 +12,6 @@ export default async function DashboardPage() {
   await syncExamAndAttemptLifecycles();
 
   const [
-    shellCounts,
     periods,
     departments,
     classes,
@@ -22,7 +20,6 @@ export default async function DashboardPage() {
     attempts,
     totalUsers,
   ] = await Promise.all([
-    getStaffShellCounts(),
     prisma.assessmentPeriod.findMany({ orderBy: { year: 'desc' } }),
     prisma.department.findMany({ orderBy: { code: 'asc' } }),
     prisma.academicClass.findMany({
@@ -50,8 +47,14 @@ export default async function DashboardPage() {
 
   const activePeriod = periods.find((p) => p.isActive) ?? periods[0];
   const lockedAttempt = attempts.find((a) => a.status === 'locked');
+  const pendingGradingCount = attempts.filter(
+    (a) => a.status === 'waiting_grading'
+  ).length;
+  const lockedCount = attempts.filter((a) => a.status === 'locked').length;
   const inProgressCount = attempts.filter((a) => a.status === 'in_progress').length;
+  const ongoingExam = exams.find((e) => e.status === 'ongoing') ?? exams[0];
   const ongoingExamsCount = exams.filter((e) => e.status === 'ongoing').length;
+  const activeMonitorExamId = lockedAttempt?.examId ?? ongoingExam?.id ?? null;
 
   const serializedAttempts = attempts.map((a) => {
     const weakTopics = [...a.topicScores]
@@ -94,9 +97,9 @@ export default async function DashboardPage() {
   return (
     <StaffShell
       user={sessionUser}
-      pendingGradingCount={shellCounts.pendingGradingCount}
-      lockedCount={shellCounts.lockedCount}
-      activeMonitorExamId={shellCounts.activeMonitorExamId}
+      pendingGradingCount={pendingGradingCount}
+      lockedCount={lockedCount}
+      activeMonitorExamId={activeMonitorExamId}
       title="Beranda & Analitik"
       subtitle={
         activePeriod
@@ -108,15 +111,15 @@ export default async function DashboardPage() {
         userRole={sessionUser.role}
         defaultPeriodId={activePeriod?.id ?? 0}
         operationalSummary={{
-          lockedCount: shellCounts.lockedCount,
-          lockedExamId: lockedAttempt?.examId ?? shellCounts.activeMonitorExamId,
+          lockedCount,
+          lockedExamId: activeMonitorExamId,
           lockedStudentName: lockedAttempt?.user.name ?? null,
-          pendingGradingCount: shellCounts.pendingGradingCount,
+          pendingGradingCount,
           inProgressCount,
           ongoingExamsCount,
           totalExamsCount: exams.length,
           totalUsersCount: totalUsers,
-          activeMonitorExamId: shellCounts.activeMonitorExamId,
+          activeMonitorExamId,
         }}
         periods={periods.map((p) => ({
           id: p.id,
