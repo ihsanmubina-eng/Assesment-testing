@@ -168,10 +168,10 @@ export function QuestionEditorClient({
       <div>
         <Link
           href={`/teacher/exams/${examId}/questions`}
-          className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
+          className="inline-flex max-w-full h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-          <span>Kembali ke Bank Soal ({examTitle})</span>
+          <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+          <span className="truncate">Kembali ke Bank Soal ({examTitle})</span>
         </Link>
       </div>
 
@@ -179,7 +179,7 @@ export function QuestionEditorClient({
         {/* Left Column: Form Editor */}
         <form
           onSubmit={handleSubmit}
-          className="xl:col-span-7 rounded-md border border-light-outline bg-light-surface-card p-6 flex flex-col gap-5"
+          className="xl:col-span-7 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6 flex flex-col gap-5"
         >
           <h2 className="font-headline text-[18px] font-semibold text-light-on-surface">
             {mode === 'create' ? 'Input Soal Baru' : 'Edit Soal Ujian'}
@@ -241,7 +241,7 @@ export function QuestionEditorClient({
 
           {/* Formula Image Drag & Drop */}
           <div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="block text-[13px] font-medium text-light-on-surface">
                 Gambar Rumus / Grafik Matematika (Opsional, Maks 2 MB)
               </label>
@@ -319,7 +319,7 @@ export function QuestionEditorClient({
 
           {type === 'pg' ? (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-[13px] font-medium text-light-on-surface">
                   Pilihan Jawaban &amp; Kunci Benar (A–D wajib, E opsional)
                 </span>
@@ -396,7 +396,7 @@ export function QuestionEditorClient({
         {/* Right Column: Live Preview (Mobile 375px vs Desktop Frame) */}
         <div className="xl:col-span-5">
           <div className="sticky top-24 rounded-md border border-light-outline bg-light-surface-card p-5">
-            <div className="flex items-center justify-between border-b border-light-outline pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline pb-3">
               <div>
                 <h3 className="font-headline text-[15px] font-semibold text-light-on-surface">
                   Live Preview Peserta

@@ -115,9 +115,9 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
 
   return (
     <div className="min-h-screen bg-light-surface text-light-on-surface">
-      <div className="mx-auto flex min-h-screen max-w-lg flex-col bg-light-surface">
+      <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-light-surface">
         {/* Top Contextual Header (Sesuai baseline Google Stitch + Lucide Icons) */}
-        <header className="sticky top-0 z-30 flex items-center gap-gutter-md border-b border-light-outline bg-light-surface-card px-gutter-lg py-gutter-md">
+        <header className="sticky top-0 z-30 flex items-center gap-gutter-md border-b border-light-outline bg-light-surface-card px-4 py-3 sm:px-gutter-lg sm:py-gutter-md">
           <Link
             href="/student/dashboard"
             aria-label="Kembali ke Beranda"
@@ -125,13 +125,13 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
           >
             <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </Link>
-          <h1 className="font-headline text-title-md text-light-on-surface">
+          <h1 className="truncate font-headline text-title-md text-light-on-surface">
             Konfirmasi Mulai Ujian
           </h1>
         </header>
 
         {/* Main Content */}
-        <main className="flex flex-1 flex-col gap-gutter-lg px-gutter-lg py-gutter-xl pb-28">
+        <main className="flex flex-1 flex-col gap-4 sm:gap-gutter-lg px-3 py-4 pb-28 sm:px-gutter-lg sm:py-gutter-xl">
           {error && (
             <div className="rounded border border-rose/30 bg-soft-rose px-4 py-3 text-[13px] text-on-soft-rose">
               {error}
@@ -139,8 +139,8 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
           )}
 
           {/* Exam Summary Card */}
-          <section className="flex flex-col gap-gutter-md rounded-md border border-light-outline bg-light-surface-card p-gutter-xl">
-            <div className="flex items-center justify-between gap-gutter-sm">
+          <section className="flex flex-col gap-gutter-md rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-gutter-xl">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <span className="rounded-full bg-soft-blue px-2.5 py-1 font-label text-label-sm text-on-soft-blue">
                 Sesi Siap Dimulai
               </span>
@@ -150,7 +150,7 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
             </div>
 
             <div>
-              <h2 className="font-headline text-[18px] font-semibold text-light-on-surface">
+              <h2 className="font-headline text-[17px] sm:text-[18px] font-semibold text-light-on-surface">
                 {exam.title}
               </h2>
               <p className="mt-1 font-body text-body-md text-slate-muted tabular-nums">
@@ -163,8 +163,8 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-gutter-sm border-t border-light-outline pt-gutter-md">
-              <div className="flex flex-col gap-0.5 rounded bg-light-surface p-gutter-md">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-gutter-sm border-t border-light-outline pt-gutter-md">
+              <div className="flex flex-col gap-0.5 rounded bg-light-surface p-3 sm:p-gutter-md">
                 <span className="font-label text-label-sm text-slate-muted">Jumlah</span>
                 <span className="font-headline text-title-md text-light-on-surface tabular-nums">
                   {exam.totalQuestions} Soal
@@ -175,7 +175,7 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-0.5 rounded bg-light-surface p-gutter-md">
+              <div className="flex flex-col gap-0.5 rounded bg-light-surface p-3 sm:p-gutter-md">
                 <span className="font-label text-label-sm text-slate-muted">Durasi</span>
                 <span className="font-headline text-title-md text-light-on-surface tabular-nums">
                   {exam.durationMinutes} Menit
@@ -183,11 +183,13 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
                 <span className="text-[11px] text-slate-muted">Timer server</span>
               </div>
 
-              <div className="flex flex-col gap-0.5 rounded bg-light-surface p-gutter-md">
-                <span className="font-label text-label-sm text-slate-muted">Syarat</span>
-                <span className="font-headline text-title-md text-light-on-surface tabular-nums">
-                  KKM {exam.passingGrade}
-                </span>
+              <div className="col-span-2 flex items-center justify-between gap-2 rounded bg-light-surface p-3 sm:col-span-1 sm:flex-col sm:items-start sm:gap-0.5 sm:p-gutter-md">
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-label text-label-sm text-slate-muted">Syarat</span>
+                  <span className="font-headline text-title-md text-light-on-surface tabular-nums">
+                    KKM {exam.passingGrade}
+                  </span>
+                </div>
                 <span className="text-[11px] text-slate-muted tabular-nums">
                   Skala 0–100
                 </span>
@@ -196,7 +198,7 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
           </section>
 
           {/* Tata Tertib & Ketentuan CBT */}
-          <section className="flex flex-col gap-gutter-md rounded-md border border-light-outline bg-light-surface-card p-gutter-xl">
+          <section className="flex flex-col gap-gutter-md rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-gutter-xl">
             <h3 className="font-headline text-title-md text-light-on-surface">
               Tata Tertib &amp; Ketentuan CBT
             </h3>
@@ -258,7 +260,7 @@ export function WaitingRoomClient({ exam, student }: WaitingRoomProps) {
         </main>
 
         {/* Sticky Bottom CTA */}
-        <footer className="fixed bottom-0 left-1/2 z-30 w-full max-w-lg -translate-x-1/2 border-t border-light-outline bg-light-surface-card px-gutter-lg py-gutter-md">
+        <footer className="fixed bottom-0 left-1/2 z-30 w-full max-w-xl -translate-x-1/2 border-t border-light-outline bg-light-surface-card px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-gutter-lg sm:py-gutter-md">
           <button
             type="button"
             disabled={!agreed || starting}

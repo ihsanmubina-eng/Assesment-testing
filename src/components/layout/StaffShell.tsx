@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -41,6 +41,20 @@ export function StaffShell({
 }: StaffShellProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const navItems = [
     {
@@ -120,7 +134,7 @@ export function StaffShell({
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    'flex h-9 items-center justify-between rounded px-2.5 text-[14px] transition-colors duration-state-change',
+                    'flex min-h-[42px] lg:min-h-[36px] items-center justify-between rounded px-2.5 text-[14px] transition-colors duration-state-change',
                     item.active
                       ? 'bg-soft-blue font-medium text-on-soft-blue'
                       : 'text-light-on-surface-variant hover:bg-light-surface-variant hover:text-light-on-surface'
@@ -191,15 +205,15 @@ export function StaffShell({
       {mobileOpen && (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/30"
+            className="fixed inset-0 bg-slate-900/35"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-64 bg-light-surface-card border-r border-light-outline">
+          <div className="relative z-10 h-full w-[82vw] max-w-[280px] overflow-y-auto border-r border-light-outline bg-light-surface-card">
             <button
               type="button"
               aria-label="Tutup navigasi"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded text-slate-muted hover:bg-light-surface-variant"
+              className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded text-slate-muted hover:bg-light-surface-variant"
             >
               <X className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -209,32 +223,38 @@ export function StaffShell({
       )}
 
       {/* Main Content */}
-      <div className="flex-1 lg:pl-64">
+      <div className="min-w-0 flex-1 lg:pl-64">
         <header className="no-print sticky top-0 z-30 border-b border-light-outline bg-light-surface-card">
-          <div className="mx-auto flex min-h-[64px] max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3">
+          <div className="mx-auto flex min-h-[60px] sm:min-h-[64px] max-w-[1440px] flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 aria-label="Buka menu"
                 onClick={() => setMobileOpen(true)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded border border-light-outline text-light-on-surface hover:bg-light-surface-variant lg:hidden"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-light-outline text-light-on-surface hover:bg-light-surface-variant lg:hidden"
               >
                 <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />
               </button>
-              <div>
-                <h1 className="font-headline text-[20px] font-semibold leading-7 text-light-on-surface">
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate font-headline text-[17px] sm:text-[20px] font-semibold leading-snug sm:leading-7 text-light-on-surface">
                   {title}
                 </h1>
                 {subtitle && (
-                  <p className="text-[13px] text-slate-muted">{subtitle}</p>
+                  <p className="truncate text-[12px] sm:text-[13px] text-slate-muted">
+                    {subtitle}
+                  </p>
                 )}
               </div>
             </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+            {actions && (
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                {actions}
+              </div>
+            )}
           </div>
         </header>
 
-        <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1440px] px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
           {children}
         </main>
       </div>

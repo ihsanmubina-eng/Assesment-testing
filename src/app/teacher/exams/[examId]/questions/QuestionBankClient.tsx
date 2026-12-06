@@ -558,11 +558,11 @@ export function QuestionBankClient({
 
       {/* Modal Import Excel + ZIP (Client-Side Extraction) */}
       {importModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-6">
-            <div className="flex items-center justify-between border-b border-light-outline pb-3">
-              <div>
-                <h2 className="font-headline text-[18px] font-semibold text-light-on-surface">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3 border-b border-light-outline pb-3">
+              <div className="min-w-0">
+                <h2 className="font-headline text-[17px] sm:text-[18px] font-semibold text-light-on-surface">
                   Import Bank Soal Massal (Excel + ZIP)
                 </h2>
                 <p className="text-[12px] text-slate-muted">
@@ -572,20 +572,20 @@ export function QuestionBankClient({
               <button
                 type="button"
                 onClick={() => setImportModalOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded hover:bg-light-surface-variant"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-light-surface-variant"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="mt-4 rounded border border-light-outline bg-light-surface p-4 flex items-center justify-between gap-3">
-              <div className="text-[13px] text-light-on-surface-variant">
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded border border-light-outline bg-light-surface p-3.5 sm:p-4">
+              <div className="text-[13px] text-light-on-surface-variant break-words">
                 Unduh template resmi berformat kolom baku (<code className="font-mono">no, tipe_soal, kategori_topik, bobot_nilai, gambar, soal, opsi_a..e, kunci_jawaban</code>).
               </div>
               <button
                 type="button"
                 onClick={handleDownloadTemplate}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded border border-light-outline bg-white px-3 py-2 text-[12px] font-medium text-royal-blue hover:bg-soft-blue"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-light-outline bg-white px-3 py-2 text-[12px] font-medium text-royal-blue hover:bg-soft-blue"
               >
                 <Download className="h-4 w-4" strokeWidth={1.5} />
                 <span>Unduh Template .xlsx</span>

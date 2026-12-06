@@ -55,7 +55,7 @@ export default async function EssayGradingQueuePage() {
     >
       <div className="flex flex-col gap-6">
         <section className="rounded-md border border-light-outline bg-light-surface-card">
-          <div className="flex items-center justify-between border-b border-light-outline px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline px-4 py-4 sm:px-6">
             <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
               Menunggu Koreksi Dosen
             </h2>
@@ -79,10 +79,10 @@ export default async function EssayGradingQueuePage() {
                 return (
                   <div
                     key={att.id}
-                    className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="font-headline text-[15px] font-semibold text-light-on-surface">
                           {att.user.name}
                         </span>
@@ -97,8 +97,8 @@ export default async function EssayGradingQueuePage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                      <div className="text-right font-mono text-[12px] tabular-nums">
+                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+                      <div className="text-left sm:text-right font-mono text-[12px] tabular-nums">
                         <div className="inline-flex items-center gap-1 text-amber font-medium">
                           <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
                           <span>
@@ -112,10 +112,10 @@ export default async function EssayGradingQueuePage() {
 
                       <Link
                         href={`/teacher/grading/${att.id}`}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded bg-royal-blue px-4 py-2 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+                        className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded bg-royal-blue px-4 py-2 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
                       >
                         <span>Buka Ruang Koreksi</span>
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                        <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                       </Link>
                     </div>
                   </div>
@@ -127,7 +127,7 @@ export default async function EssayGradingQueuePage() {
 
         {/* Recently Finalized */}
         <section className="rounded-md border border-light-outline bg-light-surface-card">
-          <div className="border-b border-light-outline px-6 py-4">
+          <div className="border-b border-light-outline px-4 py-4 sm:px-6">
             <h2 className="font-headline text-[15px] font-semibold text-light-on-surface">
               Selesai Dikoreksi Terakhir (Dapat Ditinjau / Override)
             </h2>
@@ -137,7 +137,7 @@ export default async function EssayGradingQueuePage() {
             {recentGradedEssay.map((att) => (
               <div
                 key={att.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-[13px]"
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 text-[13px]"
               >
                 <div>
                   <span className="font-medium text-light-on-surface">

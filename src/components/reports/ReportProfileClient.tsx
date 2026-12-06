@@ -85,13 +85,13 @@ export function ReportProfileClient({
       )}
 
       {/* Top Bar Actions (Hidden on print) */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={backHref}
             className="inline-flex h-10 items-center gap-2 rounded border border-light-outline bg-light-surface-card px-3.5 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>{backLabel}</span>
           </Link>
           {secondaryBackHref && secondaryBackLabel && (
@@ -127,9 +127,9 @@ export function ReportProfileClient({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded bg-royal-blue px-4 py-2 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+            className="inline-flex min-h-[40px] flex-1 sm:flex-none items-center justify-center gap-2 rounded bg-royal-blue px-4 py-2 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
           >
-            <Printer className="h-4 w-4" strokeWidth={1.5} />
+            <Printer className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>Unduh Rapor PDF</span>
           </button>
         </div>
@@ -146,9 +146,9 @@ export function ReportProfileClient({
       </div>
 
       {/* Hero Rapor Card */}
-      <section className="print-break-avoid rounded-md border border-light-outline bg-light-surface-card p-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div>
+      <section className="print-break-avoid rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6">
+        <div className="flex flex-col gap-5 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded bg-light-surface-variant px-2.5 py-1 font-mono text-[12px] font-medium text-light-on-surface-variant tabular-nums">
                 Periode {data.exam.year}
@@ -165,10 +165,10 @@ export function ReportProfileClient({
               </span>
             </div>
 
-            <h2 className="mt-3 font-headline text-[22px] font-semibold text-light-on-surface">
+            <h2 className="mt-3 font-headline text-[19px] sm:text-[22px] font-semibold text-light-on-surface">
               {data.exam.title}
             </h2>
-            <p className="mt-1 text-[14px] text-slate-muted">
+            <p className="mt-1 text-[13px] sm:text-[14px] text-slate-muted">
               {data.student.name} · NIM{' '}
               <span className="font-mono tabular-nums">
                 {data.student.identityNumber}
@@ -180,7 +180,7 @@ export function ReportProfileClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[440px]">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-4 lg:min-w-[440px]">
             <div className="rounded border border-light-outline bg-light-surface p-3.5">
               <div className="text-[12px] text-slate-muted">Nilai Akhir</div>
               <div className="mt-1 font-headline text-[26px] font-semibold leading-none text-royal-blue tabular-nums">
@@ -264,10 +264,10 @@ export function ReportProfileClient({
       </section>
 
       {/* Dual-View Chart + Topic Proficiency Breakdown */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
         {/* Main Chart Card (2/3 width per unslop tokens) */}
-        <div className="print-break-avoid lg:col-span-7 rounded-md border border-light-outline bg-light-surface-card p-6 flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline pb-4">
+        <div className="print-break-avoid lg:col-span-7 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between border-b border-light-outline pb-4">
             <div>
               <h3 className="font-headline text-[16px] font-semibold text-light-on-surface">
                 Peta Penguasaan Topik &amp; Tren Nilai
@@ -279,12 +279,12 @@ export function ReportProfileClient({
               </p>
             </div>
 
-            <div className="no-print inline-flex rounded border border-light-outline bg-light-surface p-1">
+            <div className="no-print grid w-full grid-cols-2 rounded border border-light-outline bg-light-surface p-1 sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => setActiveChartTab('radar')}
                 className={cn(
-                  'rounded px-3 py-1.5 text-[12px] font-medium transition-colors duration-state-change',
+                  'rounded px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-colors duration-state-change',
                   activeChartTab === 'radar'
                     ? 'bg-light-surface-card text-royal-blue shadow-sm'
                     : 'text-slate-muted hover:text-light-on-surface'
@@ -296,7 +296,7 @@ export function ReportProfileClient({
                 type="button"
                 onClick={() => setActiveChartTab('trend')}
                 className={cn(
-                  'rounded px-3 py-1.5 text-[12px] font-medium transition-colors duration-state-change',
+                  'rounded px-2.5 sm:px-3 py-1.5 text-[12px] font-medium transition-colors duration-state-change',
                   activeChartTab === 'trend'
                     ? 'bg-light-surface-card text-royal-blue shadow-sm'
                     : 'text-slate-muted hover:text-light-on-surface'
@@ -367,7 +367,7 @@ export function ReportProfileClient({
         </div>
 
         {/* Narrow Ranked Topic List (1/3 width per unslop rule: second block is a list with thin bars, not another chart) */}
-        <div className="print-break-avoid lg:col-span-5 rounded-md border border-light-outline bg-light-surface-card p-6 flex flex-col gap-4">
+        <div className="print-break-avoid lg:col-span-5 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6 flex flex-col gap-4">
           <div className="border-b border-light-outline pb-4">
             <h3 className="font-headline text-[16px] font-semibold text-light-on-surface">
               Rincian Penguasaan per Topik
@@ -437,7 +437,7 @@ export function ReportProfileClient({
       </section>
 
       {/* Kartu Saran Belajar AI (Cached Permanently in DB) */}
-      <section className="print-break-avoid rounded-md border border-light-outline bg-light-surface-card p-6">
+      <section className="print-break-avoid rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline pb-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded bg-soft-blue text-royal-blue">
@@ -530,7 +530,7 @@ export function ReportProfileClient({
           <button
             type="button"
             onClick={() => setReviewOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-6 py-4 text-left hover:bg-light-surface/60 transition-colors duration-state-change"
+            className="flex w-full items-center justify-between gap-3 px-4 py-4 sm:px-6 text-left hover:bg-light-surface/60 transition-colors duration-state-change"
           >
             <div>
               <h3 className="font-headline text-[16px] font-semibold text-light-on-surface">

@@ -183,14 +183,14 @@ export function ExamsManagerClient({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="text-[13px] text-slate-muted">
           Total <span className="font-mono font-medium text-light-on-surface">{exams.length}</span> paket ujian terdaftar
         </div>
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex h-10 items-center gap-2 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+          className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-2 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} />
           <span>Buat Paket Ujian Baru</span>
@@ -257,7 +257,7 @@ export function ExamsManagerClient({
                   ))}
                 </div>
 
-                <div className="mt-4 grid grid-cols-4 gap-2 border-t border-light-outline pt-4 text-center">
+                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-light-outline pt-4 text-center sm:grid-cols-4">
                   <div className="rounded bg-light-surface p-2">
                     <div className="text-[11px] text-slate-muted">Soal</div>
                     <div className="mt-0.5 font-mono text-[14px] font-semibold text-light-on-surface tabular-nums">
@@ -328,16 +328,16 @@ export function ExamsManagerClient({
 
       {/* Pre-Flight Check Modal Sebelum Aktivasi Sesi */}
       {preflightExam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-md border border-light-outline bg-light-surface-card p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6">
             <div className="flex items-center justify-between border-b border-light-outline pb-3">
-              <h2 className="font-headline text-[17px] font-semibold text-light-on-surface">
+              <h2 className="font-headline text-[16px] sm:text-[17px] font-semibold text-light-on-surface">
                 Pemeriksaan Sebelum Aktivasi Sesi
               </h2>
               <button
                 type="button"
                 onClick={() => setPreflightExam(null)}
-                className="flex h-8 w-8 items-center justify-center rounded hover:bg-light-surface-variant"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-light-surface-variant"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -348,7 +348,7 @@ export function ExamsManagerClient({
                 {preflightExam.title}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 rounded border border-light-outline bg-light-surface p-3 font-mono text-[12px] tabular-nums">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 rounded border border-light-outline bg-light-surface p-3 font-mono text-[12px] tabular-nums">
                 <div>
                   <span className="text-slate-muted">Jumlah soal:</span>{' '}
                   <span className="font-semibold text-light-on-surface">
@@ -389,11 +389,11 @@ export function ExamsManagerClient({
               )}
             </div>
 
-            <div className="mt-5 flex items-center justify-end gap-2 border-t border-light-outline pt-4">
+            <div className="mt-5 flex flex-col-reverse gap-2 border-t border-light-outline pt-4 sm:flex-row sm:items-center sm:justify-end">
               <button
                 type="button"
                 onClick={() => setPreflightExam(null)}
-                className="h-10 rounded border border-light-outline px-4 text-[13px] font-medium"
+                className="h-10 w-full sm:w-auto rounded border border-light-outline px-4 text-[13px] font-medium"
               >
                 Batal
               </button>
@@ -404,7 +404,7 @@ export function ExamsManagerClient({
                   statusLoadingId === preflightExam.id
                 }
                 onClick={() => void handleQuickStatus(preflightExam.id, 'ongoing')}
-                className="h-10 rounded bg-emerald px-4 text-[13px] font-medium text-white hover:opacity-95 disabled:opacity-50"
+                className="h-10 w-full sm:w-auto rounded bg-emerald px-4 text-[13px] font-medium text-white hover:opacity-95 disabled:opacity-50"
               >
                 {statusLoadingId === preflightExam.id
                   ? 'Mengaktifkan...'
@@ -417,8 +417,8 @@ export function ExamsManagerClient({
 
       {/* Create / Edit Exam Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6">
             <div className="flex items-center justify-between border-b border-light-outline pb-3">
               <h2 className="font-headline text-[18px] font-semibold text-light-on-surface">
                 {editingExamId ? 'Edit Pengaturan Paket Ujian' : 'Buat Paket Ujian Baru'}
@@ -466,7 +466,7 @@ export function ExamsManagerClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-[13px] font-medium text-light-on-surface">
                     Periode Tahunan
@@ -500,7 +500,7 @@ export function ExamsManagerClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-[13px] font-medium text-light-on-surface">
                     Nilai KKM (0–100)
@@ -602,18 +602,18 @@ export function ExamsManagerClient({
                 </label>
               </div>
 
-              <div className="mt-2 flex items-center justify-end gap-2 border-t border-light-outline pt-4">
+              <div className="mt-2 flex flex-col-reverse gap-2 border-t border-light-outline pt-4 sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="h-10 rounded border border-light-outline px-4 text-[13px] font-medium"
+                  className="h-10 w-full sm:w-auto rounded border border-light-outline px-4 text-[13px] font-medium"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-10 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover disabled:opacity-60"
+                  className="h-10 w-full sm:w-auto rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover disabled:opacity-60"
                 >
                   {saving
                     ? 'Menyimpan...'

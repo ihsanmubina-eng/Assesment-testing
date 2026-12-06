@@ -235,7 +235,7 @@ export function MasterDataClient({
   return (
     <div className="flex flex-col gap-6">
       {/* Tab Navigation */}
-      <div className="flex flex-wrap gap-1.5 rounded-md border border-light-outline bg-light-surface-card p-1.5">
+      <div className="flex max-w-full gap-1.5 overflow-x-auto rounded-md border border-light-outline bg-light-surface-card p-1.5 sm:flex-wrap">
         {[
           { id: 'periods', label: `Periode (${periods.length})` },
           { id: 'departments', label: `Jurusan & Kelas (${classes.length})` },
@@ -251,7 +251,7 @@ export function MasterDataClient({
               setNotice(null);
             }}
             className={cn(
-              'rounded px-3.5 py-2 text-[13px] font-medium transition-colors duration-state-change',
+              'shrink-0 whitespace-nowrap rounded px-3.5 py-2 text-[13px] font-medium transition-colors duration-state-change',
               activeTab === tab.id
                 ? 'bg-royal-blue text-white'
                 : 'text-light-on-surface-variant hover:bg-light-surface-variant'
@@ -335,7 +335,8 @@ export function MasterDataClient({
           </form>
 
           <div className="lg:col-span-8 rounded-md border border-light-outline bg-light-surface-card overflow-hidden">
-            <table className="w-full text-left text-[13px]">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-[13px]">
               <thead>
                 <tr className="border-b border-light-outline bg-light-surface text-[12px] text-slate-muted">
                   <th className="px-5 py-3">Tahun</th>
@@ -390,7 +391,8 @@ export function MasterDataClient({
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -415,7 +417,7 @@ export function MasterDataClient({
                   setDeptName('');
                 }
               }}
-              className="flex flex-wrap gap-2"
+              className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
             >
               <input
                 type="text"
@@ -423,7 +425,7 @@ export function MasterDataClient({
                 placeholder="Kode (TI)"
                 value={deptCode}
                 onChange={(e) => setDeptCode(e.target.value)}
-                className="h-10 w-28 rounded border border-light-outline-strong px-3 font-mono text-[13px]"
+                className="h-10 w-full sm:w-28 rounded border border-light-outline-strong px-3 font-mono text-[13px]"
               />
               <input
                 type="text"
@@ -431,11 +433,11 @@ export function MasterDataClient({
                 placeholder="Nama Jurusan Lengkap"
                 value={deptName}
                 onChange={(e) => setDeptName(e.target.value)}
-                className="h-10 flex-1 rounded border border-light-outline-strong px-3 text-[13px]"
+                className="h-10 w-full sm:flex-1 rounded border border-light-outline-strong px-3 text-[13px]"
               />
               <button
                 type="submit"
-                className="h-10 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover"
+                className="h-10 w-full sm:w-auto rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover"
               >
                 Tambah
               </button>
@@ -563,7 +565,7 @@ export function MasterDataClient({
             <h2 className="font-headline text-[16px] font-semibold">
               Tambah Master Topik &amp; Fallback
             </h2>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <input
                 type="text"
                 required
@@ -578,7 +580,7 @@ export function MasterDataClient({
                 placeholder="Nama Topik Matematika"
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
-                className="col-span-2 h-10 rounded border border-light-outline-strong px-3 text-[13px]"
+                className="sm:col-span-2 h-10 rounded border border-light-outline-strong px-3 text-[13px]"
               />
             </div>
             <div>
@@ -687,7 +689,7 @@ export function MasterDataClient({
               <h2 className="font-headline text-[16px] font-semibold">
                 Tambah Akun Pengguna Baru
               </h2>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <input
                   type="text"
                   required
@@ -706,7 +708,7 @@ export function MasterDataClient({
                   <option value="admin">Administrator (admin)</option>
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <input
                   type="text"
                   required
@@ -727,8 +729,8 @@ export function MasterDataClient({
               {uRole !== 'admin' && (
                 <div
                   className={cn(
-                    'grid gap-2.5',
-                    uRole === 'student' ? 'grid-cols-2' : 'grid-cols-1'
+                    'grid gap-2.5 grid-cols-1',
+                    uRole === 'student' && 'sm:grid-cols-2'
                   )}
                 >
                   <select
@@ -816,11 +818,11 @@ export function MasterDataClient({
 
           {/* Users Table */}
           <div className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline px-6 py-3.5">
+            <div className="flex flex-col gap-3 border-b border-light-outline px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
               <span className="font-headline text-[15px] font-semibold">
                 Daftar Akun Terdaftar ({filteredUsers.length})
               </span>
-              <div className="relative">
+              <div className="relative w-full sm:w-56">
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-muted"
                   strokeWidth={1.5}
@@ -830,12 +832,12 @@ export function MasterDataClient({
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   placeholder="Cari NIM, NIP, atau nama"
-                  className="h-9 w-56 rounded border border-light-outline bg-white pl-8 pr-3 text-[13px] focus:border-royal-blue focus:outline-none"
+                  className="h-9 w-full rounded border border-light-outline bg-white pl-8 pr-3 text-[13px] focus:border-royal-blue focus:outline-none"
                 />
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
+              <table className="w-full min-w-[600px] text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-light-outline bg-light-surface text-[12px] text-slate-muted">
                     <th className="px-6 py-2.5">NIM / NIP</th>
@@ -873,7 +875,7 @@ export function MasterDataClient({
       {/* TAB 5: AUDIT LOG SISTEM */}
       {activeTab === 'audit' && (
         <div className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
-          <div className="flex items-center justify-between border-b border-light-outline px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline px-4 py-4 sm:px-6">
             <div>
               <h2 className="font-headline text-[16px] font-semibold">
                 Log Aktivitas Kritis Sistem

@@ -61,11 +61,31 @@ export function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-light-surface flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto grid w-full max-w-5xl gap-8 lg:grid-cols-12 lg:items-center">
-        {/* Left Context & Product Preview */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
+    <div className="min-h-screen bg-light-surface flex flex-col justify-center px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <div className="mx-auto grid w-full max-w-5xl gap-6 lg:gap-8 lg:grid-cols-12 lg:items-center">
+        {/* Mobile-only compact brand header so Login Form appears immediately above the fold */}
+        <div className="flex items-center justify-between lg:hidden">
           <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded bg-royal-blue text-white">
+              <Sigma className="h-5 w-5" strokeWidth={1.75} />
+            </div>
+            <div>
+              <div className="font-headline text-[17px] font-semibold leading-tight text-light-on-surface">
+                AsesmenMTK
+              </div>
+              <div className="text-[11px] text-slate-muted">
+                Asesmen Kompetensi Matematika
+              </div>
+            </div>
+          </div>
+          <span className="rounded bg-soft-blue px-2 py-0.5 font-mono text-[11px] font-medium text-on-soft-blue">
+            Periode 2026
+          </span>
+        </div>
+
+        {/* Left Context & Product Preview (below Login card on mobile, left column on desktop) */}
+        <div className="order-2 lg:order-1 lg:col-span-7 flex flex-col gap-5 sm:gap-6">
+          <div className="hidden lg:flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded bg-royal-blue text-white">
               <Sigma className="h-5 w-5" strokeWidth={1.75} />
             </div>
@@ -80,10 +100,10 @@ export function LoginForm() {
           </div>
 
           <div className="max-w-xl">
-            <h1 className="font-headline text-[28px] sm:text-[36px] font-semibold leading-[1.15] tracking-[-0.02em] text-light-on-surface">
+            <h1 className="font-headline text-[22px] sm:text-[32px] lg:text-[36px] font-semibold leading-[1.2] tracking-[-0.02em] text-light-on-surface">
               Evaluasi kompetensi Matematika tahunan bagi mahasiswa dan pengampu
             </h1>
-            <p className="mt-3 text-[15px] leading-relaxed text-light-on-surface-variant">
+            <p className="mt-2.5 sm:mt-3 text-[14px] sm:text-[15px] leading-relaxed text-light-on-surface-variant">
               Ruang ujian terproteksi dengan sinkronisasi waktu server, koreksi
               otomatis Pilihan Ganda dan Essay terstruktur, serta pemetaan
               penguasaan topik lintas angkatan.
@@ -91,8 +111,8 @@ export function LoginForm() {
           </div>
 
           {/* Product Preview Card (Real data moment, quiet chrome) */}
-          <div className="rounded-md border border-light-outline bg-light-surface-card p-5">
-            <div className="flex items-center justify-between border-b border-light-outline pb-3">
+          <div className="rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline pb-3">
               <span className="text-[13px] font-medium text-light-on-surface">
                 Ringkasan Peta Penguasaan Topik · Kohort 2026
               </span>
@@ -100,7 +120,7 @@ export function LoginForm() {
                 KKM 70,0%
               </span>
             </div>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
               {[
                 { name: 'Aljabar Linear', val: '84,0%', note: 'Baik', tone: 'text-emerald' },
                 { name: 'Probabilitas', val: '76,5%', note: 'Cukup', tone: 'text-royal-blue' },
@@ -108,34 +128,39 @@ export function LoginForm() {
               ].map((item) => (
                 <div
                   key={item.name}
-                  className="rounded border border-light-outline bg-light-surface p-3"
+                  className="flex items-center justify-between rounded border border-light-outline bg-light-surface p-3 sm:block"
                 >
-                  <div className="text-[12px] text-slate-muted">{item.name}</div>
-                  <div className="mt-1 font-headline text-[20px] font-semibold text-light-on-surface tabular-nums">
+                  <div>
+                    <div className="text-[12px] text-slate-muted">{item.name}</div>
+                    <div className={`mt-0.5 text-[12px] font-medium sm:hidden ${item.tone}`}>
+                      {item.note}
+                    </div>
+                  </div>
+                  <div className="sm:mt-1 font-headline text-[19px] sm:text-[20px] font-semibold text-light-on-surface tabular-nums">
                     {item.val}
                   </div>
-                  <div className={`mt-0.5 text-[12px] font-medium ${item.tone}`}>
+                  <div className={`mt-0.5 hidden text-[12px] font-medium sm:block ${item.tone}`}>
                     {item.note}
                   </div>
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-[12px] text-slate-muted">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-slate-muted">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald" strokeWidth={1.5} />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald" strokeWidth={1.5} />
                 Simpan jawaban otomatis saat koneksi terputus
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Lock className="h-4 w-4 text-royal-blue" strokeWidth={1.5} />
+                <Lock className="h-4 w-4 shrink-0 text-royal-blue" strokeWidth={1.5} />
                 Pengawasan pindah tab &amp; kunci sesi adaptif
               </span>
             </div>
           </div>
         </div>
 
-        {/* Right Login Card */}
-        <div className="lg:col-span-5">
-          <div className="rounded-md border border-light-outline bg-light-surface-card p-6 sm:p-7">
+        {/* Right Login Card (first on mobile so users don't scroll past hero) */}
+        <div className="order-1 lg:order-2 lg:col-span-5">
+          <div className="rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-7">
             <h2 className="font-headline text-[20px] font-semibold text-light-on-surface">
               Masuk ke Akun
             </h2>

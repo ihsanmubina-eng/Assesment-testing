@@ -88,7 +88,7 @@ export default async function StudentDashboardPage(context: {
         classNameLabel={dbUser?.academicClass?.name}
       />
 
-      <main className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto flex max-w-5xl flex-col gap-6 sm:gap-8 px-3 py-5 sm:px-6 sm:py-8">
         {/* Post-submit confirmation banner (Essay waiting grading) */}
         {submitted === 'waiting_grading' && (
           <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-emerald/30 bg-soft-emerald/60 p-4 text-[13px] text-on-soft-emerald">
@@ -118,12 +118,12 @@ export default async function StudentDashboardPage(context: {
         )}
 
         {/* Identity Header */}
-        <section className="flex flex-wrap items-end justify-between gap-4 border-b border-light-outline pb-5">
-          <div>
-            <h1 className="font-headline text-[24px] font-semibold text-light-on-surface">
+        <section className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between border-b border-light-outline pb-5">
+          <div className="min-w-0">
+            <h1 className="font-headline text-[21px] sm:text-[24px] font-semibold text-light-on-surface">
               Beranda Asesmen
             </h1>
-            <p className="mt-1 text-[14px] text-slate-muted">
+            <p className="mt-1 text-[13px] sm:text-[14px] text-slate-muted">
               {dbUser?.name} · NIM{' '}
               <span className="font-mono tabular-nums">{dbUser?.identityNumber}</span>
               {dbUser?.academicClass ? ` · Kelas ${dbUser.academicClass.name}` : ''}
@@ -133,16 +133,16 @@ export default async function StudentDashboardPage(context: {
           {latestGraded && (
             <Link
               href={`/student/reports/${latestGraded.id}`}
-              className="inline-flex h-10 items-center gap-2 rounded border border-light-outline bg-light-surface-card px-4 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
+              className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-2 rounded border border-light-outline bg-light-surface-card px-4 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
             >
-              <FileBarChart2 className="h-4 w-4 text-royal-blue" strokeWidth={1.5} />
+              <FileBarChart2 className="h-4 w-4 shrink-0 text-royal-blue" strokeWidth={1.5} />
               <span>Rapor Terakhir ({latestGraded.exam.period.year})</span>
             </Link>
           )}
         </section>
 
         {/* Compact 3-Stat Student Overview */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           <div className="rounded-md border border-light-outline bg-light-surface-card p-5">
             <div className="text-[13px] text-slate-muted">Ujian Perlu Dikerjakan</div>
             <div className="mt-2 font-headline text-[26px] font-semibold leading-none text-light-on-surface tabular-nums">
@@ -191,7 +191,7 @@ export default async function StudentDashboardPage(context: {
 
         {/* Active Exams Section */}
         <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
                 Sesi Ujian Aktif
@@ -200,7 +200,7 @@ export default async function StudentDashboardPage(context: {
                 Urutan prioritas dari sesi terkunci, sedang berlangsung, hingga siap dimulai
               </p>
             </div>
-            <span className="font-mono text-[12px] text-slate-muted tabular-nums">
+            <span className="shrink-0 whitespace-nowrap font-mono text-[12px] text-slate-muted tabular-nums">
               {uncompletedActiveExams.length} sesi
             </span>
           </div>
@@ -242,7 +242,7 @@ export default async function StudentDashboardPage(context: {
                     )}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         {isLocked ? (
                           <span className="rounded bg-soft-rose px-2.5 py-1 text-[12px] font-medium text-on-soft-rose tabular-nums">
                             Sesi Terkunci ({attempt.violationCount}/
@@ -280,8 +280,8 @@ export default async function StudentDashboardPage(context: {
                         </p>
                       )}
 
-                      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-light-outline pt-4">
-                        <div className="rounded bg-light-surface p-3">
+                      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-light-outline pt-4 sm:grid-cols-3">
+                        <div className="rounded bg-light-surface p-2.5 sm:p-3">
                           <div className="text-[11px] text-slate-muted">
                             Jumlah Soal
                           </div>
@@ -293,7 +293,7 @@ export default async function StudentDashboardPage(context: {
                             {essayCount > 0 ? `, ${essayCount} Essay` : ' (Full PG)'}
                           </div>
                         </div>
-                        <div className="rounded bg-light-surface p-3">
+                        <div className="rounded bg-light-surface p-2.5 sm:p-3">
                           <div className="text-[11px] text-slate-muted">
                             {attempt ? 'Sisa Waktu' : 'Durasi'}
                           </div>
@@ -308,12 +308,14 @@ export default async function StudentDashboardPage(context: {
                             Timer sinkron server
                           </div>
                         </div>
-                        <div className="rounded bg-light-surface p-3">
-                          <div className="text-[11px] text-slate-muted">
-                            Syarat Lulus
-                          </div>
-                          <div className="mt-0.5 font-headline text-[14px] font-semibold text-light-on-surface tabular-nums">
-                            KKM {exam.passingGrade}
+                        <div className="col-span-2 flex items-center justify-between rounded bg-light-surface p-2.5 sm:col-span-1 sm:block sm:p-3">
+                          <div>
+                            <div className="text-[11px] text-slate-muted">
+                              Syarat Lulus
+                            </div>
+                            <div className="mt-0.5 font-headline text-[14px] font-semibold text-light-on-surface tabular-nums">
+                              KKM {exam.passingGrade}
+                            </div>
                           </div>
                           <div className="text-[11px] text-slate-muted tabular-nums">
                             Maks {exam.maxViolations}x strike
@@ -360,11 +362,11 @@ export default async function StudentDashboardPage(context: {
 
         {/* Assessment History */}
         <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
               Riwayat Ujian &amp; Rapor Kompetensi
             </h2>
-            <span className="font-mono text-[12px] text-slate-muted tabular-nums">
+            <span className="shrink-0 whitespace-nowrap font-mono text-[12px] text-slate-muted tabular-nums">
               {historyAttempts.length} riwayat
             </span>
           </div>
@@ -398,7 +400,7 @@ export default async function StudentDashboardPage(context: {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3">
+                      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                         {isWaiting ? (
                           <div className="text-left sm:text-right">
                             <span className="inline-flex items-center gap-1.5 rounded bg-soft-amber px-2.5 py-1 text-[12px] font-medium text-on-soft-amber">
@@ -411,27 +413,29 @@ export default async function StudentDashboardPage(context: {
                           </div>
                         ) : (
                           <>
-                            <div className="text-right">
-                              <div className="font-headline text-[18px] font-semibold text-light-on-surface tabular-nums">
-                                {formatScore(att.finalPercentage)}%
+                            <div className="flex items-center justify-between gap-3 sm:justify-end">
+                              <div className="text-left sm:text-right">
+                                <div className="font-headline text-[18px] font-semibold text-light-on-surface tabular-nums">
+                                  {formatScore(att.finalPercentage)}%
+                                </div>
+                                <div className="font-mono text-[11px] text-slate-muted tabular-nums">
+                                  KKM {att.exam.passingGrade}%
+                                </div>
                               </div>
-                              <div className="font-mono text-[11px] text-slate-muted tabular-nums">
-                                KKM {att.exam.passingGrade}%
-                              </div>
+                              <span
+                                className={cn(
+                                  'rounded px-2.5 py-1 text-[12px] font-medium',
+                                  att.isPassed
+                                    ? 'bg-soft-emerald text-on-soft-emerald'
+                                    : 'bg-soft-rose text-on-soft-rose'
+                                )}
+                              >
+                                {att.isPassed ? 'Lulus' : 'Tidak Lulus'}
+                              </span>
                             </div>
-                            <span
-                              className={cn(
-                                'rounded px-2.5 py-1 text-[12px] font-medium',
-                                att.isPassed
-                                  ? 'bg-soft-emerald text-on-soft-emerald'
-                                  : 'bg-soft-rose text-on-soft-rose'
-                              )}
-                            >
-                              {att.isPassed ? 'Lulus' : 'Tidak Lulus'}
-                            </span>
                             <Link
                               href={`/student/reports/${att.id}`}
-                              className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[13px] font-medium text-royal-blue hover:bg-soft-blue transition-colors duration-state-change"
+                              className="inline-flex h-10 sm:h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[13px] font-medium text-royal-blue hover:bg-soft-blue transition-colors duration-state-change"
                             >
                               <span>Lihat Rapor &amp; Saran</span>
                               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />

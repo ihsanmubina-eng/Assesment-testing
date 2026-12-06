@@ -36,7 +36,7 @@ export function TopicRadarChart({
   cohortAverages: number[];
 }) {
   return (
-    <div className="h-[320px] w-full">
+    <div className="h-[270px] sm:h-[320px] w-full">
       <Radar
         data={{
           labels,
@@ -114,7 +114,7 @@ export function YearlyTrendLineChart({
   passingGrade?: number;
 }) {
   return (
-    <div className="h-[300px] w-full">
+    <div className="h-[250px] sm:h-[300px] w-full">
       <Line
         data={{
           labels: years,
@@ -186,11 +186,14 @@ export function CohortTopicBarChart({
 }: {
   topics: Array<{ name: string; average: number }>;
 }) {
+  const dynamicHeight = Math.max(240, topics.length * 46);
   return (
-    <div className="h-[300px] w-full">
+    <div className="w-full" style={{ height: `${Math.min(dynamicHeight, 380)}px` }}>
       <Bar
         data={{
-          labels: topics.map((t) => t.name),
+          labels: topics.map((t) =>
+            t.name.length > 18 ? `${t.name.slice(0, 16)}…` : t.name
+          ),
           datasets: [
             {
               label: 'Rata-rata Penguasaan (%)',
@@ -199,7 +202,7 @@ export function CohortTopicBarChart({
                 t.average < 60 ? '#DC2626' : '#2563EB'
               ),
               borderRadius: 6,
-              barThickness: 22,
+              barThickness: 20,
             },
           ],
         }}
@@ -211,6 +214,7 @@ export function CohortTopicBarChart({
             legend: { display: false },
             tooltip: {
               callbacks: {
+                title: (items) => topics[items[0]?.dataIndex ?? 0]?.name ?? '',
                 label: (ctx) => ` Rata-rata: ${ctx.parsed.x}%`,
               },
             },
@@ -230,7 +234,7 @@ export function CohortTopicBarChart({
               grid: { display: false },
               ticks: {
                 color: '#0F172A',
-                font: { family: 'Inter, sans-serif', size: 12, weight: 500 },
+                font: { family: 'Inter, sans-serif', size: 11, weight: 500 },
               },
             },
           },

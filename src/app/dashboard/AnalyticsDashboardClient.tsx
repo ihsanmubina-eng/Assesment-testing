@@ -419,7 +419,7 @@ export function AnalyticsDashboardClient({
 
       {/* 2. Global Scope Filter Bar + Export Actions (ringkas, 4 filter utama) */}
       <section className="no-print rounded-md border border-light-outline bg-light-surface-card p-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
           <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="block text-[12px] font-medium text-slate-muted">
@@ -518,17 +518,17 @@ export function AnalyticsDashboardClient({
             )}
             <a
               href={excelExportHref}
-              className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
+              className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant transition-colors duration-state-change"
             >
-              <Download className="h-4 w-4 text-emerald" strokeWidth={1.5} />
+              <Download className="h-4 w-4 shrink-0 text-emerald" strokeWidth={1.5} />
               <span>Export Excel</span>
             </a>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-9 items-center gap-1.5 rounded bg-royal-blue px-3.5 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+              className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded bg-royal-blue px-3.5 text-[13px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
             >
-              <Printer className="h-4 w-4" strokeWidth={1.5} />
+              <Printer className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>Cetak PDF</span>
             </button>
           </div>
@@ -536,22 +536,22 @@ export function AnalyticsDashboardClient({
       </section>
 
       {/* 3. 4 KPI Cards (unslop: numbers only, clickable for quick table focus) */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => setPassFilter('ALL')}
           className={cn(
-            'rounded-md border bg-light-surface-card p-5 text-left transition-colors duration-state-change',
+            'rounded-md border bg-light-surface-card p-3.5 sm:p-5 text-left transition-colors duration-state-change',
             passFilter === 'ALL'
               ? 'border-light-outline-strong'
               : 'border-light-outline hover:border-light-outline-strong'
           )}
         >
-          <div className="text-[13px] text-slate-muted">Total Peserta</div>
-          <div className="mt-2 font-headline text-[28px] font-semibold leading-none text-light-on-surface tabular-nums">
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">Total Peserta</div>
+          <div className="mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none text-light-on-surface tabular-nums">
             {kpi.totalParticipants}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted tabular-nums">
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted tabular-nums">
             {kpi.gradedCount} selesai dinilai final
           </div>
         </button>
@@ -562,17 +562,17 @@ export function AnalyticsDashboardClient({
             setPassFilter((prev) => (prev === 'PASSED' ? 'ALL' : 'PASSED'))
           }
           className={cn(
-            'rounded-md border bg-light-surface-card p-5 text-left transition-colors duration-state-change',
+            'rounded-md border bg-light-surface-card p-3.5 sm:p-5 text-left transition-colors duration-state-change',
             passFilter === 'PASSED'
               ? 'border-royal-blue bg-soft-blue/25'
               : 'border-light-outline hover:border-light-outline-strong'
           )}
         >
-          <div className="text-[13px] text-slate-muted">Tingkat Kelulusan</div>
-          <div className="mt-2 font-headline text-[28px] font-semibold leading-none text-royal-blue tabular-nums">
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">Tingkat Kelulusan</div>
+          <div className="mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none text-royal-blue tabular-nums">
             {formatPercent(kpi.passRate)}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted tabular-nums">
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted tabular-nums">
             {kpi.passedCount} dari {kpi.gradedCount} lulus KKM
           </div>
         </button>
@@ -583,47 +583,47 @@ export function AnalyticsDashboardClient({
             setPassFilter((prev) => (prev === 'WAITING' ? 'ALL' : 'WAITING'))
           }
           className={cn(
-            'rounded-md border bg-light-surface-card p-5 text-left transition-colors duration-state-change',
+            'rounded-md border bg-light-surface-card p-3.5 sm:p-5 text-left transition-colors duration-state-change',
             passFilter === 'WAITING'
               ? 'border-amber bg-soft-amber/30'
               : 'border-light-outline hover:border-light-outline-strong'
           )}
         >
-          <div className="text-[13px] text-slate-muted">Menunggu Koreksi</div>
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">Menunggu Koreksi</div>
           <div
             className={cn(
-              'mt-2 font-headline text-[28px] font-semibold leading-none tabular-nums',
+              'mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none tabular-nums',
               kpi.waitingEssay > 0 ? 'text-amber' : 'text-light-on-surface'
             )}
           >
             {kpi.waitingEssay}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted">
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted">
             {kpi.waitingEssay > 0
               ? 'Klik untuk saring di tabel'
               : 'Seluruh antrean selesai'}
           </div>
         </button>
 
-        <div className="rounded-md border border-light-outline bg-light-surface-card p-5">
-          <div className="text-[13px] text-slate-muted">Insiden Pelanggaran</div>
+        <div className="rounded-md border border-light-outline bg-light-surface-card p-3.5 sm:p-5">
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">Insiden Pelanggaran</div>
           <div
             className={cn(
-              'mt-2 font-headline text-[28px] font-semibold leading-none tabular-nums',
+              'mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none tabular-nums',
               kpi.totalViolations > 0 ? 'text-rose' : 'text-emerald'
             )}
           >
             {kpi.totalViolations}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted">
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted">
             Akumulasi strike pada filter ini
           </div>
         </div>
       </section>
 
       {/* 4. Main Chart (2/3 width) + Weak Topic Priority List (1/3 width) */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="print-break-avoid lg:col-span-8 rounded-md border border-light-outline bg-light-surface-card p-6">
+      <section className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
+        <div className="print-break-avoid lg:col-span-8 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline pb-4">
             <div>
               <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
@@ -656,7 +656,7 @@ export function AnalyticsDashboardClient({
           </div>
         </div>
 
-        <div className="print-break-avoid lg:col-span-4 rounded-md border border-light-outline bg-light-surface-card p-6 flex flex-col justify-between gap-4">
+        <div className="print-break-avoid lg:col-span-4 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6 flex flex-col justify-between gap-4">
           <div>
             <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
               Prioritas Evaluasi Materi
@@ -718,7 +718,7 @@ export function AnalyticsDashboardClient({
 
       {/* 5. Tabel Performa Peserta + Kontrol Pencarian & Filter Lokal */}
       <section className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline px-6 py-4">
+        <div className="flex flex-col gap-3 border-b border-light-outline px-4 py-4 sm:px-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-2.5">
             <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
               Daftar Performa Peserta
@@ -728,8 +728,8 @@ export function AnalyticsDashboardClient({
             </span>
           </div>
 
-          <div className="no-print flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="no-print grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <div className="relative w-full sm:w-56">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-muted"
                 strokeWidth={1.5}
@@ -739,36 +739,38 @@ export function AnalyticsDashboardClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama atau NIM"
-                className="h-9 w-48 rounded border border-light-outline bg-white pl-8 pr-3 text-[13px] text-light-on-surface placeholder:text-slate-muted focus:border-royal-blue focus:outline-none sm:w-56"
+                className="h-9 w-full rounded border border-light-outline bg-white pl-8 pr-3 text-[13px] text-light-on-surface placeholder:text-slate-muted focus:border-royal-blue focus:outline-none"
               />
             </div>
 
-            <select
-              aria-label="Filter status peserta"
-              value={passFilter}
-              onChange={(e) => setPassFilter(e.target.value)}
-              className="h-9 rounded border border-light-outline bg-white px-2.5 text-[13px] text-light-on-surface focus:border-royal-blue focus:outline-none"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="PASSED">Lulus KKM</option>
-              <option value="FAILED">Tidak Lulus</option>
-              <option value="WAITING">Menunggu Koreksi</option>
-              <option value="LOCKED">Sesi Terkunci</option>
-            </select>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <select
+                aria-label="Filter status peserta"
+                value={passFilter}
+                onChange={(e) => setPassFilter(e.target.value)}
+                className="h-9 w-full sm:w-auto rounded border border-light-outline bg-white px-2.5 text-[13px] text-light-on-surface focus:border-royal-blue focus:outline-none"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="PASSED">Lulus KKM</option>
+                <option value="FAILED">Tidak Lulus</option>
+                <option value="WAITING">Menunggu Koreksi</option>
+                <option value="LOCKED">Sesi Terkunci</option>
+              </select>
 
-            <select
-              aria-label="Filter topik lemah"
-              value={weakTopicId}
-              onChange={(e) => setWeakTopicId(Number(e.target.value))}
-              className="h-9 rounded border border-light-outline bg-white px-2.5 text-[13px] text-light-on-surface focus:border-royal-blue focus:outline-none"
-            >
-              <option value={0}>Semua Topik</option>
-              {topics.map((t) => (
-                <option key={t.id} value={t.id}>
-                  Lemah: {t.name}
-                </option>
-              ))}
-            </select>
+              <select
+                aria-label="Filter topik lemah"
+                value={weakTopicId}
+                onChange={(e) => setWeakTopicId(Number(e.target.value))}
+                className="h-9 w-full sm:w-auto rounded border border-light-outline bg-white px-2.5 text-[13px] text-light-on-surface focus:border-royal-blue focus:outline-none"
+              >
+                <option value={0}>Semua Topik</option>
+                {topics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    Lemah: {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {hasTableFilter && (
               <button
@@ -778,7 +780,7 @@ export function AnalyticsDashboardClient({
                   setWeakTopicId(0);
                   setSearchQuery('');
                 }}
-                className="inline-flex h-9 items-center rounded border border-light-outline bg-light-surface px-2.5 text-[12px] font-medium text-light-on-surface-variant hover:bg-light-surface-variant"
+                className="inline-flex h-9 w-full sm:w-auto items-center justify-center rounded border border-light-outline bg-light-surface px-2.5 text-[12px] font-medium text-light-on-surface-variant hover:bg-light-surface-variant"
               >
                 Reset
               </button>
@@ -786,8 +788,119 @@ export function AnalyticsDashboardClient({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[13px]">
+        {/* Mobile Card View (< md) */}
+        <div className="divide-y divide-light-outline md:hidden">
+          {tableAttempts.length === 0 ? (
+            <div className="px-4 py-8 text-center text-[13px] text-slate-muted">
+              Tidak ada data peserta yang cocok dengan filter saat ini.
+            </div>
+          ) : (
+            tableAttempts.map((row) => (
+              <div key={row.id} className="flex flex-col gap-3 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium text-light-on-surface">
+                      {row.studentName}
+                    </div>
+                    <div className="font-mono text-[11px] text-slate-muted tabular-nums">
+                      {row.identityNumber} · {row.className}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="font-mono text-[15px] font-semibold text-light-on-surface tabular-nums">
+                      {row.status === 'graded'
+                        ? `${formatScore(row.finalPercentage)}%`
+                        : '—'}
+                    </div>
+                    <div className="mt-0.5">
+                      {row.status === 'graded' ? (
+                        <span
+                          className={cn(
+                            'rounded px-2 py-0.5 text-[11px] font-medium',
+                            row.isPassed
+                              ? 'bg-soft-emerald text-on-soft-emerald'
+                              : 'bg-soft-rose text-on-soft-rose'
+                          )}
+                        >
+                          {row.isPassed ? 'Lulus' : 'Tidak Lulus'}
+                        </span>
+                      ) : row.status === 'waiting_grading' ? (
+                        <span className="rounded bg-soft-amber px-2 py-0.5 text-[11px] font-medium text-on-soft-amber">
+                          Menunggu Koreksi
+                        </span>
+                      ) : row.status === 'locked' ? (
+                        <span className="rounded bg-soft-rose px-2 py-0.5 text-[11px] font-medium text-on-soft-rose">
+                          Terkunci
+                        </span>
+                      ) : (
+                        <span className="rounded bg-soft-blue px-2 py-0.5 text-[11px] font-medium text-on-soft-blue">
+                          Mengerjakan
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-muted">
+                  <span className="truncate">
+                    {row.examTitle} ({row.periodYear})
+                  </span>
+                  <span
+                    className={cn(
+                      'font-mono tabular-nums',
+                      row.violationCount > 0 ? 'font-semibold text-rose' : ''
+                    )}
+                  >
+                    Strike: {row.violationCount}
+                  </span>
+                </div>
+
+                {row.weakTopics.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {row.weakTopics.slice(0, 2).map((wt) => (
+                      <span
+                        key={wt.topicId}
+                        className="rounded bg-soft-rose px-2 py-0.5 text-[11px] font-medium text-on-soft-rose"
+                      >
+                        {wt.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="no-print pt-1">
+                  {row.status === 'graded' ? (
+                    <Link
+                      href={`/teacher/students/${row.userId}/reports/${row.id}`}
+                      className="inline-flex h-9 w-full items-center justify-center gap-1 rounded border border-light-outline bg-light-surface px-3 text-[12px] font-medium text-royal-blue hover:bg-soft-blue"
+                    >
+                      <span>Lihat Rapor</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </Link>
+                  ) : row.status === 'waiting_grading' ? (
+                    <Link
+                      href={`/teacher/grading/${row.id}`}
+                      className="inline-flex h-9 w-full items-center justify-center gap-1 rounded bg-royal-blue px-3 text-[12px] font-medium text-white hover:bg-royal-blue-hover"
+                    >
+                      <span>Koreksi Essay</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/teacher/exams/${row.examId}/monitor`}
+                      className="inline-flex h-9 w-full items-center justify-center gap-1 rounded border border-light-outline bg-light-surface px-3 text-[12px] font-medium text-light-on-surface hover:bg-light-surface-variant"
+                    >
+                      <span>Monitor Sesi</span>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop & Tablet Table View (md+) */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-light-outline bg-light-surface text-[12px] font-medium text-slate-muted">
                 <th className="px-6 py-3">Mahasiswa</th>

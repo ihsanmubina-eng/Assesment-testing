@@ -178,17 +178,17 @@ export function EssayGraderClient({
   return (
     <div className="flex flex-col gap-6">
       {/* Top Progress & Finalize Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-3 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <Link
             href="/teacher/grading"
             className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>Antrean Koreksi</span>
           </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {items.map((it, idx) => {
               const scored =
                 scores[it.questionId] !== null &&
@@ -217,8 +217,8 @@ export function EssayGraderClient({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="text-right font-mono text-[12px] tabular-nums">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between xl:justify-end sm:gap-4">
+          <div className="text-left sm:text-right font-mono text-[12px] tabular-nums">
             <div className="font-semibold text-light-on-surface">
               Estimasi Nilai Akhir: {formatScore(projectedPct)}%
             </div>
@@ -228,14 +228,14 @@ export function EssayGraderClient({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <button
               type="button"
               disabled={!allScored || finalizing}
               onClick={() => void handleFinalizeAll(false)}
-              className="inline-flex h-10 items-center gap-2 rounded bg-emerald px-4 text-[13px] font-medium text-white hover:opacity-95 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 transition-colors duration-state-change"
+              className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-2 rounded bg-emerald px-4 text-[13px] font-medium text-white hover:opacity-95 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 transition-colors duration-state-change"
             >
-              <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+              <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
               <span>
                 {finalizing
                   ? 'Memfinalisasi...'
@@ -251,10 +251,10 @@ export function EssayGraderClient({
                 disabled={!allScored || finalizing}
                 onClick={() => void handleFinalizeAll(true)}
                 title={`Lanjut ke ${nextPendingAttempt.studentName}`}
-                className="inline-flex h-10 items-center gap-1.5 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 transition-colors duration-state-change"
+                className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-1.5 rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 transition-colors duration-state-change"
               >
                 <span>Finalisasi &amp; Lanjut Berikutnya</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -263,10 +263,10 @@ export function EssayGraderClient({
 
       {/* Split 2-Column Grading Workspace (Layar 11) */}
       {currentItem && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
           {/* Left Column: Formula + Question + Student Answer */}
-          <div className="lg:col-span-7 rounded-md border border-light-outline bg-light-surface-card p-6 flex flex-col gap-5">
-            <div className="flex items-center justify-between border-b border-light-outline pb-3">
+          <div className="lg:col-span-7 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6 flex flex-col gap-4 sm:gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline pb-3">
               <div className="flex items-center gap-2">
                 <span className="rounded bg-soft-blue px-2.5 py-0.5 font-mono text-[12px] font-medium text-on-soft-blue">
                   Soal No. {currentItem.orderNumber}
@@ -303,7 +303,7 @@ export function EssayGraderClient({
           </div>
 
           {/* Right Column: Teacher Rubric + Quick Score + Note */}
-          <div className="lg:col-span-5 rounded-md border border-light-outline bg-light-surface-card p-6 flex flex-col gap-5">
+          <div className="lg:col-span-5 rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6 flex flex-col gap-5">
             <div>
               <h3 className="font-headline text-[16px] font-semibold text-light-on-surface">
                 Panduan Rubrik &amp; Pemberian Skor
@@ -399,12 +399,12 @@ export function EssayGraderClient({
               </div>
             )}
 
-            <div className="mt-auto flex items-center gap-2 border-t border-light-outline pt-4">
+            <div className="mt-auto flex flex-col gap-2 border-t border-light-outline pt-4 sm:flex-row sm:items-center">
               <button
                 type="button"
                 disabled={savingScore}
                 onClick={() => void handleSaveQuestionScore(false)}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface px-4 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
+                className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface px-4 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
               >
                 <Save className="h-4 w-4" strokeWidth={1.5} />
                 <span>Simpan Skor</span>
@@ -415,7 +415,7 @@ export function EssayGraderClient({
                   type="button"
                   disabled={savingScore}
                   onClick={() => void handleSaveQuestionScore(true)}
-                  className="inline-flex h-10 flex-1 items-center justify-center rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover"
+                  className="inline-flex h-10 w-full sm:flex-1 items-center justify-center rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover"
                 >
                   Simpan &amp; Lanjut Soal Berikutnya
                 </button>

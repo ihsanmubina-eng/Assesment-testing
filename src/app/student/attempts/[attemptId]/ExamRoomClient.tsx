@@ -906,30 +906,32 @@ export function ExamRoomClient({
 
       {/* Top CBT Header */}
       <header className="cbt-no-print sticky top-0 z-30 border-b border-light-outline bg-light-surface-card">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="min-w-0">
-            <div className="truncate font-headline text-[15px] sm:text-[16px] font-semibold text-light-on-surface">
+        <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-headline text-[14px] sm:text-[16px] font-semibold text-light-on-surface">
               {attempt.examTitle}
             </div>
-            <div className="mt-0.5 flex items-center gap-3 text-[12px]">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-[12px]">
               {saveStatus === 'offline' || !isOnline ? (
                 <span className="inline-flex items-center gap-1 text-amber font-medium">
-                  <CloudOff className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Disimpan lokal (offline)
+                  <CloudOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                  <span className="sm:hidden">Offline</span>
+                  <span className="hidden sm:inline">Disimpan lokal (offline)</span>
                 </span>
               ) : saveStatus === 'saving' ? (
-                <span className="text-slate-muted">Menyimpan jawaban...</span>
+                <span className="text-slate-muted">Menyimpan...</span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-emerald font-medium">
-                  <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  Tersimpan otomatis
+                  <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span className="sm:hidden">Tersimpan</span>
+                  <span className="hidden sm:inline">Tersimpan otomatis</span>
                 </span>
               )}
 
-              <span className="hidden sm:inline text-slate-300">·</span>
+              <span className="text-slate-300">·</span>
               <span
                 className={cn(
-                  'hidden sm:inline font-mono tabular-nums',
+                  'font-mono tabular-nums',
                   strikeCount > 0 ? 'text-rose font-medium' : 'text-slate-muted'
                 )}
               >
@@ -938,25 +940,26 @@ export function ExamRoomClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <div
               className={cn(
-                'inline-flex h-10 items-center gap-2 rounded border px-3 font-mono text-[14px] font-medium tabular-nums',
+                'inline-flex h-9 sm:h-10 items-center gap-1.5 sm:gap-2 rounded border px-2 sm:px-3 font-mono text-[13px] sm:text-[14px] font-medium tabular-nums',
                 remainingSeconds <= 300
                   ? 'border-rose/30 bg-soft-rose text-on-soft-rose'
                   : 'border-light-outline bg-light-surface text-light-on-surface'
               )}
             >
-              <Clock className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" strokeWidth={1.5} />
               <span>{formatCountdown(remainingSeconds)}</span>
             </div>
 
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant lg:hidden"
+              aria-label="Buka daftar nomor soal"
+              className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant lg:hidden"
             >
-              <LayoutGrid className="h-4 w-4" strokeWidth={1.5} />
+              <LayoutGrid className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span className="tabular-nums">
                 {currentIndex + 1}/{questions.length}
               </span>
@@ -974,18 +977,20 @@ export function ExamRoomClient({
 
         {/* Live Proctor Broadcast Banner */}
         {announcement && (
-          <div className="border-t border-royal-blue/20 bg-soft-blue px-4 py-2 text-[12px] text-on-soft-blue">
-            <div className="mx-auto flex max-w-6xl items-center gap-2">
-              <Megaphone className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="font-medium">Pengumuman Pengawas:</span>
-              <span>{announcement}</span>
+          <div className="border-t border-royal-blue/20 bg-soft-blue px-3 sm:px-4 py-2 text-[12px] text-on-soft-blue">
+            <div className="mx-auto flex max-w-6xl items-start gap-2">
+              <Megaphone className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              <div className="min-w-0 leading-snug">
+                <span className="font-medium">Pengumuman Pengawas: </span>
+                <span>{announcement}</span>
+              </div>
             </div>
           </div>
         )}
 
         {/* Offline Resilience Banner */}
         {(!isOnline || saveStatus === 'offline') && (
-          <div className="border-t border-amber/30 bg-soft-amber px-4 py-2 text-center text-[12px] font-medium text-on-soft-amber">
+          <div className="border-t border-amber/30 bg-soft-amber px-3 sm:px-4 py-2 text-center text-[12px] font-medium text-on-soft-amber">
             Koneksi internet terputus. Jawaban Anda tetap aman tersimpan di perangkat
             dan akan disinkronkan otomatis saat jaringan pulih tanpa memicu pelanggaran.
           </div>
@@ -993,11 +998,11 @@ export function ExamRoomClient({
       </header>
 
       {/* Workspace Content */}
-      <main className="cbt-no-print mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      <main className="cbt-no-print mx-auto grid w-full max-w-6xl flex-1 gap-6 px-3 py-4 pb-24 sm:px-6 sm:py-6 lg:grid-cols-12 lg:pb-6">
         {/* Question Area */}
-        <section className="lg:col-span-8 flex flex-col gap-4">
+        <section className="min-w-0 lg:col-span-8 flex flex-col gap-4">
           {currentQuestion && currentAnswer && (
-            <div className="relative overflow-hidden rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6 flex flex-col gap-5">
+            <div className="relative overflow-hidden rounded-md border border-light-outline bg-light-surface-card p-4 sm:p-6 flex flex-col gap-4 sm:gap-5">
               {/* Subtle Diagonal NIM Watermark (anti-leak deterrent) */}
               <div
                 aria-hidden="true"
@@ -1106,8 +1111,8 @@ export function ExamRoomClient({
                   </div>
 
                   {/* Quick Math Symbol Toolbar */}
-                  <div className="flex flex-wrap items-center gap-1 rounded border border-light-outline bg-light-surface p-1.5">
-                    <span className="px-1.5 text-[11px] font-medium text-slate-muted">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-1 rounded border border-light-outline bg-light-surface p-2 sm:p-1.5">
+                    <span className="px-1 text-[11px] font-medium text-slate-muted">
                       Simbol:
                     </span>
                     {MATH_SYMBOLS.map((sym) => (
@@ -1116,7 +1121,7 @@ export function ExamRoomClient({
                         type="button"
                         onClick={() => insertMathSymbol(sym)}
                         title={`Sisipkan ${sym}`}
-                        className="flex h-7 min-w-[28px] items-center justify-center rounded border border-light-outline bg-white px-1.5 font-mono text-[13px] text-light-on-surface hover:border-royal-blue hover:text-royal-blue transition-colors duration-state-change"
+                        className="flex h-9 min-w-[36px] sm:h-7 sm:min-w-[28px] items-center justify-center rounded border border-light-outline bg-white px-2 sm:px-1.5 font-mono text-[14px] sm:text-[13px] text-light-on-surface hover:border-royal-blue hover:text-royal-blue transition-colors duration-state-change"
                       >
                         {sym}
                       </button>
@@ -1137,8 +1142,8 @@ export function ExamRoomClient({
                 </div>
               )}
 
-              {/* Prev / Next Controls + Subtle Keyboard Shortcut Keycaps */}
-              <div className="relative mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-light-outline pt-4">
+              {/* Prev / Next Controls (Desktop inline inside card) */}
+              <div className="relative mt-2 hidden lg:flex items-center justify-between gap-3 border-t border-light-outline pt-4">
                 <button
                   type="button"
                   disabled={currentIndex === 0}
@@ -1149,7 +1154,7 @@ export function ExamRoomClient({
                   <span>Sebelumnya</span>
                 </button>
 
-                <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-muted">
+                <div className="flex items-center gap-2 text-[11px] text-slate-muted">
                   {currentQuestion.type === 'pg' && (
                     <span className="inline-flex items-center gap-1">
                       <kbd className="rounded border border-light-outline bg-light-surface px-1.5 py-0.5 font-mono text-[10px]">
@@ -1207,6 +1212,41 @@ export function ExamRoomClient({
         </aside>
       </main>
 
+      {/* Mobile / Tablet Sticky Bottom Prev-Next Bar */}
+      <div className="cbt-no-print fixed bottom-0 inset-x-0 z-30 border-t border-light-outline bg-light-surface-card/95 backdrop-blur px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            disabled={currentIndex === 0}
+            onClick={() => goToQuestion(currentIndex - 1)}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface-card px-3 text-[13px] sm:text-[14px] font-medium text-light-on-surface hover:bg-light-surface-variant disabled:opacity-40 transition-colors duration-state-change"
+          >
+            <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+            <span>Sebelumnya</span>
+          </button>
+
+          {currentIndex < questions.length - 1 ? (
+            <button
+              type="button"
+              onClick={() => goToQuestion(currentIndex + 1)}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded bg-royal-blue px-3 text-[13px] sm:text-[14px] font-medium text-white hover:bg-royal-blue-hover transition-colors duration-state-change"
+            >
+              <span>Selanjutnya</span>
+              <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSubmitModalOpen(true)}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded bg-emerald px-3 text-[13px] sm:text-[14px] font-medium text-white hover:opacity-95 transition-colors duration-state-change"
+            >
+              <Send className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <span>Kumpulkan</span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Mobile Number Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-40 flex justify-end lg:hidden">
@@ -1214,28 +1254,29 @@ export function ExamRoomClient({
             className="fixed inset-0 bg-slate-900/35"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative z-10 flex h-full w-80 max-w-full flex-col bg-light-surface-card p-5 shadow-lg">
+          <div className="relative z-10 flex h-full w-[88vw] max-w-sm flex-col bg-light-surface-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg sm:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-light-outline pb-3">
               <span className="font-headline text-[15px] font-semibold">
                 Navigasi Soal
               </span>
               <button
                 type="button"
+                aria-label="Tutup navigasi soal"
                 onClick={() => setDrawerOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded hover:bg-light-surface-variant"
+                className="flex h-9 w-9 items-center justify-center rounded hover:bg-light-surface-variant"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
-            <div className="overflow-y-auto">{renderNumberGrid()}</div>
+            <div className="flex-1 overflow-y-auto">{renderNumberGrid()}</div>
           </div>
         </div>
       )}
 
       {/* LAYAR 5: Modal Peringatan Anti-Curang (Strike Meter) */}
       {warningModal?.open && sessionStatus === 'in_progress' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
-          <div className="w-full max-w-md rounded-md border border-light-outline bg-light-surface-card p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-soft-rose text-on-soft-rose">
                 <ShieldAlert className="h-5 w-5" strokeWidth={1.75} />
@@ -1343,8 +1384,8 @@ export function ExamRoomClient({
 
       {/* LAYAR 5B: Overlay Sesi Terkunci (Auto-unlock via live heartbeat polling) */}
       {sessionStatus === 'locked' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 p-4">
-          <div className="w-full max-w-md rounded-md border border-light-outline bg-light-surface-card p-6 text-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-soft-rose text-on-soft-rose">
               <Lock className="h-6 w-6" strokeWidth={1.5} />
             </div>
@@ -1377,8 +1418,8 @@ export function ExamRoomClient({
 
       {/* Submit Confirmation Modal */}
       {submitModalOpen && sessionStatus === 'in_progress' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-md border border-light-outline bg-light-surface-card p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6">
             <h2 className="font-headline text-[18px] font-semibold text-light-on-surface">
               Konfirmasi Pengumpulan Ujian
             </h2>
@@ -1387,19 +1428,19 @@ export function ExamRoomClient({
             </p>
 
             <div className="mt-4 grid grid-cols-3 gap-2">
-              <div className="rounded border border-light-outline bg-light-surface p-3 text-center">
+              <div className="rounded border border-light-outline bg-light-surface p-2.5 sm:p-3 text-center">
                 <div className="text-[11px] text-slate-muted">Terjawab</div>
                 <div className="mt-0.5 font-headline text-[18px] font-semibold text-emerald tabular-nums">
                   {stats.answered}
                 </div>
               </div>
-              <div className="rounded border border-light-outline bg-light-surface p-3 text-center">
-                <div className="text-[11px] text-slate-muted">Belum Dijawab</div>
+              <div className="rounded border border-light-outline bg-light-surface p-2.5 sm:p-3 text-center">
+                <div className="text-[11px] text-slate-muted">Kosong</div>
                 <div className="mt-0.5 font-headline text-[18px] font-semibold text-rose tabular-nums">
                   {stats.unanswered}
                 </div>
               </div>
-              <div className="rounded border border-light-outline bg-light-surface p-3 text-center">
+              <div className="rounded border border-light-outline bg-light-surface p-2.5 sm:p-3 text-center">
                 <div className="text-[11px] text-slate-muted">Ragu-ragu</div>
                 <div className="mt-0.5 font-headline text-[18px] font-semibold text-amber tabular-nums">
                   {stats.flagged}
@@ -1419,12 +1460,12 @@ export function ExamRoomClient({
               </div>
             )}
 
-            <div className="mt-5 flex items-center gap-2.5">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-2.5">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => setSubmitModalOpen(false)}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded border border-light-outline bg-light-surface-card px-4 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
+                className="inline-flex min-h-[44px] w-full sm:flex-1 items-center justify-center rounded border border-light-outline bg-light-surface-card px-4 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
               >
                 Periksa Kembali
               </button>
@@ -1432,7 +1473,7 @@ export function ExamRoomClient({
                 type="button"
                 disabled={submitting}
                 onClick={handleFinalSubmit}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover disabled:opacity-60"
+                className="inline-flex min-h-[44px] w-full sm:flex-1 items-center justify-center rounded bg-royal-blue px-4 text-[13px] font-medium text-white hover:bg-royal-blue-hover disabled:opacity-60"
               >
                 {submitting ? 'Mengumpulkan...' : 'Ya, Kumpulkan'}
               </button>
@@ -1444,7 +1485,7 @@ export function ExamRoomClient({
       {toast && (
         <div
           role="status"
-          className="cbt-no-print fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-md border border-light-outline bg-light-on-surface px-4 py-2.5 text-[13px] font-medium text-white shadow-md"
+          className="cbt-no-print fixed bottom-20 lg:bottom-5 left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-md border border-light-outline bg-light-on-surface px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-md"
         >
           {toast}
         </div>

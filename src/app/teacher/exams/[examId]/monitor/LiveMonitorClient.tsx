@@ -242,20 +242,20 @@ export function LiveMonitorClient({
       </div>
 
       {/* Top Back Navigation, Exam Switcher & Auto-Poll Status */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-md border border-light-outline bg-light-surface-card p-4">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="no-print flex flex-col gap-3 rounded-md border border-light-outline bg-light-surface-card p-3.5 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Link
             href="/teacher/exams"
             className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[13px] font-medium text-light-on-surface hover:bg-light-surface-variant"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>Daftar Paket</span>
           </Link>
           <Link
             href={`/teacher/exams/${examId}/questions`}
             className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[13px] font-medium text-light-on-surface-variant hover:bg-light-surface-variant"
           >
-            <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <BookOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
             <span>Bank Soal</span>
           </Link>
           <select
@@ -264,7 +264,7 @@ export function LiveMonitorClient({
             onChange={(e) =>
               router.push(`/teacher/exams/${e.target.value}/monitor`)
             }
-            className="h-9 rounded border border-light-outline-strong bg-white px-3 text-[13px] font-medium text-light-on-surface"
+            className="h-9 w-full sm:w-auto max-w-full min-w-0 rounded border border-light-outline-strong bg-white px-3 text-[13px] font-medium text-light-on-surface"
           >
             {allExams.map((ex) => (
               <option key={ex.id} value={ex.id}>
@@ -275,7 +275,7 @@ export function LiveMonitorClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-muted tabular-nums">
+          <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-muted tabular-nums mr-auto sm:mr-0">
             <span className="h-2 w-2 rounded-full bg-emerald" />
             Diperbarui {secondsAgo} dtk lalu
           </span>
@@ -291,9 +291,9 @@ export function LiveMonitorClient({
             )}
           >
             {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <Volume2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
             ) : (
-              <VolumeX className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <VolumeX className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
             )}
             <span>{soundEnabled ? 'Suara Aktif' : 'Senyap'}</span>
           </button>
@@ -302,7 +302,7 @@ export function LiveMonitorClient({
             onClick={() => void fetchLive()}
             className="inline-flex h-9 items-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 text-[12px] font-medium text-light-on-surface hover:bg-light-surface-variant"
           >
-            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <RefreshCw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
             <span>Segarkan</span>
           </button>
           <button
@@ -310,17 +310,17 @@ export function LiveMonitorClient({
             onClick={() => window.print()}
             className="inline-flex h-9 items-center gap-1.5 rounded bg-royal-blue px-3 text-[12px] font-medium text-white hover:bg-royal-blue-hover"
           >
-            <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Printer className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
             <span>Berita Acara</span>
           </button>
         </div>
       </div>
 
       {/* Live 1-Way Broadcast Announcement Bar */}
-      <div className="no-print rounded-md border border-light-outline bg-light-surface-card p-4">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="no-print rounded-md border border-light-outline bg-light-surface-card p-3.5 sm:p-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
           <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-light-on-surface">
-            <Megaphone className="h-4 w-4 text-royal-blue" strokeWidth={1.5} />
+            <Megaphone className="h-4 w-4 shrink-0 text-royal-blue" strokeWidth={1.5} />
             <span>Siaran ke Ruang Ujian:</span>
           </span>
           <input
@@ -328,26 +328,28 @@ export function LiveMonitorClient({
             value={broadcastInput}
             onChange={(e) => setBroadcastInput(e.target.value)}
             placeholder="Kirim ralat soal atau pengumuman singkat ke seluruh peserta aktif..."
-            className="h-9 min-w-[240px] flex-1 rounded border border-light-outline-strong bg-white px-3 text-[13px] focus:border-royal-blue focus:outline-none"
+            className="h-10 sm:h-9 w-full sm:min-w-[240px] sm:flex-1 rounded border border-light-outline-strong bg-white px-3 text-[13px] focus:border-royal-blue focus:outline-none"
           />
-          <button
-            type="button"
-            disabled={sendingBroadcast || !broadcastInput.trim()}
-            onClick={() => void handleSaveBroadcast(broadcastInput)}
-            className="inline-flex h-9 items-center gap-1.5 rounded bg-royal-blue px-3.5 text-[12px] font-medium text-white hover:bg-royal-blue-hover disabled:opacity-50"
-          >
-            <span>{sendingBroadcast ? 'Mengirim...' : 'Kirim Siaran'}</span>
-          </button>
-          {activeAnnouncement && (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={sendingBroadcast}
-              onClick={() => void handleSaveBroadcast(null)}
-              className="inline-flex h-9 items-center rounded border border-light-outline bg-light-surface px-3 text-[12px] font-medium text-rose hover:bg-soft-rose"
+              disabled={sendingBroadcast || !broadcastInput.trim()}
+              onClick={() => void handleSaveBroadcast(broadcastInput)}
+              className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded bg-royal-blue px-3.5 text-[12px] font-medium text-white hover:bg-royal-blue-hover disabled:opacity-50"
             >
-              Hapus Siaran
+              <span>{sendingBroadcast ? 'Mengirim...' : 'Kirim Siaran'}</span>
             </button>
-          )}
+            {activeAnnouncement && (
+              <button
+                type="button"
+                disabled={sendingBroadcast}
+                onClick={() => void handleSaveBroadcast(null)}
+                className="inline-flex h-9 items-center justify-center rounded border border-light-outline bg-light-surface px-3 text-[12px] font-medium text-rose hover:bg-soft-rose"
+              >
+                Hapus Siaran
+              </button>
+            )}
+          </div>
         </div>
         {activeAnnouncement && (
           <div className="mt-2.5 rounded border border-royal-blue/20 bg-soft-blue/60 px-3 py-2 text-[12px] text-on-soft-blue">
@@ -357,55 +359,55 @@ export function LiveMonitorClient({
       </div>
 
       {/* 4 Live KPI Cards */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-md border border-light-outline bg-light-surface-card p-5">
-          <div className="text-[13px] text-slate-muted">Sedang Mengerjakan</div>
-          <div className="mt-2 font-headline text-[28px] font-semibold leading-none text-royal-blue tabular-nums">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="rounded-md border border-light-outline bg-light-surface-card p-3.5 sm:p-5">
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">Sedang Mengerjakan</div>
+          <div className="mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none text-royal-blue tabular-nums">
             {kpi.inProgress}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted">Peserta aktif saat ini</div>
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted">Peserta aktif saat ini</div>
         </div>
 
-        <div className="rounded-md border border-light-outline bg-light-surface-card p-5">
-          <div className="text-[13px] text-slate-muted">Sesi Terkunci</div>
+        <div className="rounded-md border border-light-outline bg-light-surface-card p-3.5 sm:p-5">
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">Sesi Terkunci</div>
           <div
             className={cn(
-              'mt-2 font-headline text-[28px] font-semibold leading-none tabular-nums',
+              'mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none tabular-nums',
               kpi.locked > 0 ? 'text-rose' : 'text-light-on-surface'
             )}
           >
             {kpi.locked}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted">
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted">
             {kpi.locked > 0
               ? 'Menunggu verifikasi pengawas'
               : 'Tidak ada sesi terkunci'}
           </div>
         </div>
 
-        <div className="rounded-md border border-light-outline bg-light-surface-card p-5">
-          <div className="text-[13px] text-slate-muted">Sudah Mengumpulkan</div>
-          <div className="mt-2 font-headline text-[28px] font-semibold leading-none text-emerald tabular-nums">
+        <div className="rounded-md border border-light-outline bg-light-surface-card p-3.5 sm:p-5">
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">Sudah Mengumpulkan</div>
+          <div className="mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none text-emerald tabular-nums">
             {kpi.submitted}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted">
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted">
             Selesai mengerjakan ujian
           </div>
         </div>
 
-        <div className="rounded-md border border-light-outline bg-light-surface-card p-5">
-          <div className="text-[13px] text-slate-muted">
+        <div className="rounded-md border border-light-outline bg-light-surface-card p-3.5 sm:p-5">
+          <div className="text-[12px] sm:text-[13px] text-slate-muted">
             Total Pelanggaran Tercatat
           </div>
           <div
             className={cn(
-              'mt-2 font-headline text-[28px] font-semibold leading-none tabular-nums',
+              'mt-2 font-headline text-[22px] sm:text-[28px] font-semibold leading-none tabular-nums',
               kpi.totalViolations > 0 ? 'text-amber' : 'text-light-on-surface'
             )}
           >
             {kpi.totalViolations}
           </div>
-          <div className="mt-2 text-[12px] text-slate-muted">
+          <div className="mt-2 text-[11px] sm:text-[12px] text-slate-muted">
             Akumulasi strike seluruh peserta
           </div>
         </div>
@@ -413,8 +415,8 @@ export function LiveMonitorClient({
 
       {/* Live Participant Table */}
       <section className="overflow-hidden rounded-md border border-light-outline bg-light-surface-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline px-6 py-4">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col gap-3 border-b border-light-outline px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-headline text-[16px] font-semibold text-light-on-surface">
               Peserta Sesi · {examTitle || 'Memuat...'}
             </h2>
@@ -423,7 +425,7 @@ export function LiveMonitorClient({
             </span>
           </div>
 
-          <div className="no-print flex flex-wrap items-center gap-1 rounded border border-light-outline bg-light-surface p-1 text-[12px] font-medium">
+          <div className="no-print flex max-w-full items-center gap-1 overflow-x-auto rounded border border-light-outline bg-light-surface p-1 text-[12px] font-medium">
             {[
               { id: 'ALL', label: `Semua (${participants.length})` },
               { id: 'locked', label: `Terkunci (${kpi.locked})` },
@@ -436,7 +438,7 @@ export function LiveMonitorClient({
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
                 className={cn(
-                  'rounded px-2.5 py-1 tabular-nums transition-colors duration-state-change',
+                  'shrink-0 whitespace-nowrap rounded px-2.5 py-1 tabular-nums transition-colors duration-state-change',
                   statusFilter === tab.id
                     ? 'bg-white text-royal-blue shadow-sm'
                     : 'text-slate-muted hover:text-light-on-surface'
@@ -448,8 +450,176 @@ export function LiveMonitorClient({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[13px]">
+        {/* Mobile Proctor Card List (< md) */}
+        <div className="divide-y divide-light-outline md:hidden">
+          {loading ? (
+            <div className="px-4 py-8 text-center text-[13px] text-slate-muted">
+              Memuat status sesi langsung...
+            </div>
+          ) : filteredParticipants.length === 0 ? (
+            <div className="px-4 py-8 text-center text-[13px] text-slate-muted">
+              Tidak ada peserta pada filter status ini.
+            </div>
+          ) : (
+            filteredParticipants.map((p) => {
+              const pct =
+                p.totalQuestions > 0
+                  ? Math.round((p.answeredCount / p.totalQuestions) * 100)
+                  : 0;
+              const isMobile = p.deviceInfo?.device_type === 'mobile';
+
+              return (
+                <div
+                  key={p.attemptId}
+                  className={cn(
+                    'flex flex-col gap-3 p-4',
+                    p.status === 'locked' && 'bg-soft-rose/30'
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-medium text-light-on-surface">{p.name}</div>
+                      <div className="font-mono text-[11px] text-slate-muted tabular-nums">
+                        NIM {p.identityNumber} · {p.className}
+                      </div>
+                      {p.unlockReason && (
+                        <div className="mt-1 text-[11px] text-emerald">
+                          Dibuka ulang: {p.unlockReason}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {p.status === 'locked' ? (
+                        <span className="rounded bg-soft-rose px-2 py-0.5 text-[11px] font-medium text-on-soft-rose">
+                          Terkunci
+                        </span>
+                      ) : p.status === 'in_progress' ? (
+                        <span className="inline-flex items-center gap-1.5 rounded bg-soft-blue px-2 py-0.5 text-[11px] font-medium text-on-soft-blue">
+                          <span className="h-1.5 w-1.5 rounded-full bg-royal-blue" />
+                          Mengerjakan
+                        </span>
+                      ) : p.status === 'waiting_grading' ? (
+                        <span className="rounded bg-soft-amber px-2 py-0.5 text-[11px] font-medium text-on-soft-amber">
+                          Menunggu Koreksi
+                        </span>
+                      ) : (
+                        <span className="rounded bg-soft-emerald px-2 py-0.5 text-[11px] font-medium text-on-soft-emerald">
+                          Selesai Dinilai
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          'rounded px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+                          p.violationCount >= p.effectiveMaxViolations
+                            ? 'bg-soft-rose text-on-soft-rose'
+                            : p.violationCount > 0
+                            ? 'bg-soft-amber text-on-soft-amber'
+                            : 'bg-light-surface-variant text-slate-muted'
+                        )}
+                      >
+                        Strike {p.violationCount}/{p.effectiveMaxViolations}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 text-[12px] text-light-on-surface-variant">
+                    <span className="inline-flex items-center gap-1.5">
+                      {isMobile ? (
+                        <Smartphone className="h-3.5 w-3.5 text-slate-muted" strokeWidth={1.5} />
+                      ) : (
+                        <Laptop className="h-3.5 w-3.5 text-slate-muted" strokeWidth={1.5} />
+                      )}
+                      <span>
+                        {p.deviceInfo?.os || 'Web'} · {p.deviceInfo?.browser || 'Browser'}
+                      </span>
+                    </span>
+                    <span className="font-mono font-medium tabular-nums">
+                      Sisa:{' '}
+                      {p.status === 'in_progress' || p.status === 'locked'
+                        ? formatCountdown(p.remainingSeconds)
+                        : '—'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
+                      <span>
+                        Progres: {p.answeredCount}/{p.totalQuestions} soal
+                      </span>
+                      <span className="text-slate-muted">{pct}%</span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-light-surface-variant">
+                      <div
+                        className="h-full rounded-full bg-royal-blue"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="no-print flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLogRow(p)}
+                      className="inline-flex h-9 items-center gap-1 rounded border border-light-outline bg-white px-3 text-[12px] font-medium text-light-on-surface hover:bg-light-surface-variant"
+                    >
+                      <History className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span>Log ({p.violations.length})</span>
+                    </button>
+
+                    {p.status === 'locked' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUnlockError(null);
+                          setUnlockReason('');
+                          setUnlockTarget(p);
+                        }}
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded bg-royal-blue px-3 text-[12px] font-medium text-white hover:bg-royal-blue-hover"
+                      >
+                        <Unlock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>Unlock Sesi</span>
+                      </button>
+                    )}
+
+                    {(p.status === 'in_progress' || p.status === 'locked') && (
+                      <button
+                        type="button"
+                        onClick={() => void handleForceSubmit(p)}
+                        className="inline-flex h-9 items-center gap-1 rounded border border-rose/30 bg-soft-rose px-3 text-[12px] font-medium text-on-soft-rose hover:bg-rose/15"
+                      >
+                        <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>Akhiri</span>
+                      </button>
+                    )}
+
+                    {p.status === 'waiting_grading' && (
+                      <Link
+                        href={`/teacher/grading/${p.attemptId}`}
+                        className="inline-flex h-9 flex-1 items-center justify-center rounded bg-royal-blue px-3 text-[12px] font-medium text-white hover:bg-royal-blue-hover"
+                      >
+                        Koreksi Essay
+                      </Link>
+                    )}
+
+                    {p.status === 'graded' && (
+                      <Link
+                        href={`/teacher/students/${p.userId}/reports/${p.attemptId}?from=monitor`}
+                        className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded border border-light-outline bg-light-surface px-3 text-[12px] font-medium text-royal-blue hover:bg-soft-blue"
+                      >
+                        <span>Lihat Rapor</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop & Tablet Table View (md+) */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[820px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-light-outline bg-light-surface text-[12px] font-medium text-slate-muted">
                 <th className="px-6 py-3">Peserta</th>
@@ -672,8 +842,8 @@ export function LiveMonitorClient({
 
       {/* Modal Detail Log Pelanggaran */}
       {selectedLogRow && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-md border border-light-outline bg-light-surface-card p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6">
             <div className="flex items-center justify-between border-b border-light-outline pb-3">
               <div>
                 <h3 className="font-headline text-[16px] font-semibold text-light-on-surface">
@@ -721,8 +891,8 @@ export function LiveMonitorClient({
 
       {/* Modal Unlock Sesi (Alasan Pembukaan Kunci Wajib) */}
       {unlockTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-md border border-light-outline bg-light-surface-card p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-md border border-light-outline bg-light-surface-card p-5 sm:p-6">
             <div className="flex items-center justify-between border-b border-light-outline pb-3">
               <h3 className="font-headline text-[17px] font-semibold text-light-on-surface">
                 Buka Kunci Sesi Peserta
