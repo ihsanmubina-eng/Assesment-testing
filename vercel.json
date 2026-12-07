@@ -1,5 +1,11 @@
 {
   "framework": "nextjs",
   "regions": ["sin1"],
-  "buildCommand": "cp prisma/schema.postgresql.prisma prisma/schema.prisma && npx prisma generate && npx next build"
+  "buildCommand": "cp prisma/schema.postgresql.prisma prisma/schema.prisma && npx prisma generate && npx next build",
+  "crons": [
+    {
+      "path": "/api/health",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }
